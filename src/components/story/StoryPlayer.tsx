@@ -18,6 +18,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import posthog from "posthog-js";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Provider } from "@/db/schema";
+import { LeagueRecordOffer } from "./LeagueRecordOffer";
 import type { CardView, StoryCard, Tone } from "./model";
 
 type Props = {
@@ -26,6 +28,7 @@ type Props = {
   leagueName: string;
   season: number;
   leagueHref: string;
+  provider: Provider;
   /** Telemetry only, not rendered: identifies the league/roster to PostHog. */
   leagueId: string;
   rosterId: string;
@@ -600,6 +603,7 @@ export function StoryPlayer({
   leagueName,
   season,
   leagueHref,
+  provider,
   leagueId,
   rosterId,
   archetype,
@@ -625,6 +629,8 @@ export function StoryPlayer({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Typing in the finale's email field mustn't page the story.
+      if (e.target instanceof HTMLInputElement) return;
       if (e.key === "ArrowRight" || e.key === " ") advance();
       if (e.key === "ArrowLeft") back();
     };
@@ -823,6 +829,15 @@ export function StoryPlayer({
                     the ballot →
                   </a>
                 </motion.div>
+              )}
+              {card.isFinale && (
+                <LeagueRecordOffer
+                  provider={provider}
+                  leagueId={leagueId}
+                  season={season}
+                  rosterId={rosterId}
+                  tone={tone}
+                />
               )}
             </div>
           </motion.div>

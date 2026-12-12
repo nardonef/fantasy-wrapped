@@ -125,6 +125,7 @@ export default async function WrappedPage({ params }: { params: Promise<Params> 
       leagueName={wrapped.league.name}
       season={wrapped.league.season}
       leagueHref={`/l/${parsed.provider}/${parsed.leagueId}/${parsed.season}`}
+      provider={parsed.provider}
       leagueId={parsed.leagueId}
       rosterId={parsed.rosterId}
       archetype={wrapped.script.archetype.name}

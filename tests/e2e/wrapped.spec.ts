@@ -333,3 +333,46 @@ test("playing through the story captures the expected PostHog events", async ({ 
     ]),
   );
 });
+
+test("the finale's league-record offer takes an email and charges nothing", async ({ page }) => {
+  // Stub the endpoint: the real one writes to PostHog, which e2e has no
+  // business touching. Its validation is covered by the unit tests.
+  let submitted: Record<string, unknown> | null = null;
+  await page.route("**/api/league-record-interest", async (route) => {
+    submitted = route.request().postDataJSON();
+    await route.fulfill({ status: 200, json: { ok: true } });
+  });
+
+  await page.goto(WRAPPED_URL);
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) {
+    await next.click();
+  }
+  await expect(page.getByTestId("story-player")).toContainText("11 / 11");
+
+  await page.getByRole("button", { name: /whole history in one record: \$10/i }).click();
+  const form = page.getByTestId("league-record-form");
+  await expect(form).toContainText("No charge today");
+
+  const email = page.getByLabel("Email");
+  await email.fill("manager@example.com");
+  // Typing (including Space and arrows) must not page the story.
+  await email.press("ArrowLeft");
+  await expect(page.getByTestId("story-player")).toContainText("11 / 11");
+
+  await page.getByRole("button", { name: /i'd pay \$10/i }).click();
+  await expect(page.getByTestId("league-record-done")).toContainText("Nobody gets charged");
+  expect(submitted).toMatchObject({
+    email: "manager@example.com",
+    provider: "sleeper",
+    leagueId: "1269125082375008256",
+    season: 2025,
+    rosterId: "5",
+  });
+});
+
+test("the league-record offer isn't on cards before the finale", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  await expect(page.getByTestId("story-player")).toContainText("01 / 11");
+  await expect(page.getByRole("button", { name: /whole history in one record/i })).toHaveCount(0);
+});
