@@ -53,6 +53,17 @@ test("landing stays a single stacked column at every width", async ({ page }) =>
   await expect(form).toHaveCSS("border-top-width", "0px");
 });
 
+test.describe("before the page's scripts load", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the landing form is already showing", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator('[data-testid="landing-form"] > div')).toHaveCSS("opacity", "1");
+    await expect(page.locator("#provider-panel-sleeper")).toHaveCSS("opacity", "1");
+    await expect(page.getByLabel("Sleeper username")).toBeVisible();
+  });
+});
+
 test("Enter in the username field submits like clicking Go", async ({ page }) => {
   await page.goto("/");
   const username = page.getByLabel("Sleeper username");
