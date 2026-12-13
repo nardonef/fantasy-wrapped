@@ -675,21 +675,51 @@ export function StoryPlayer({
     }
   }, [index, cards, leagueId, rosterId, season, archetype]);
 
+  // Brief "copied" confirmation for browsers without a share sheet, where the
+  // only other sign the click did anything is a clipboard nobody can see.
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2400);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
   async function share() {
     const url = window.location.href;
-    const text = `${managerName}'s ${season} Fantasy Wrapped — ${leagueName}`;
-    const shareMethod = "share" in navigator ? "web_share" : "clipboard";
+    const title = `${managerName}'s ${season} Fantasy Wrapped`;
+    // The line a group chat shows above the link preview.
+    const text = `${managerName} is ${archetype}. ${leagueName}, ${season}, told straight.`;
+    const canShare = typeof navigator.share === "function";
     if (posthog.__loaded) {
       posthog.capture("wrapped_share_clicked", {
         league_id: leagueId,
         roster_id: rosterId,
-        share_method: shareMethod,
+        share_method: canShare ? "web_share" : "clipboard",
       });
     }
-    if (navigator.share) {
-      await navigator.share({ title: text, url }).catch(() => {});
-    } else {
+    if (canShare) {
+      try {
+        await navigator.share({ title, text, url });
+        return;
+      } catch (error) {
+        // Closing the share sheet isn't a failure. Anything else (no user
+        // gesture, a blocked share target) falls through to copying.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    try {
       await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // No clipboard access (an in-app browser, an insecure context): hand
+      // the link over in a box the user can copy from themselves.
+      window.prompt("Copy this link and send it to the chat", url);
+    }
+  }
+
+  function trackGetYourOwnClick() {
+    if (posthog.__loaded) {
+      posthog.capture("wrapped_get_your_own_clicked", { league_id: leagueId, roster_id: rosterId });
     }
   }
 
@@ -809,11 +839,12 @@ export function StoryPlayer({
                   <button
                     type="button"
                     onClick={share}
+                    aria-live="polite"
                     className={`label min-h-11 px-6 py-3.5 ${
                       light ? "bg-paper-ink text-paper" : "bg-chalk text-field"
                     }`}
                   >
-                    Send it to the chat
+                    {copied ? "Link copied" : "Send it to the chat"}
                   </button>
                   <a
                     href={leagueHref}
@@ -823,6 +854,18 @@ export function StoryPlayer({
                     the ballot →
                   </a>
                 </motion.div>
+              )}
+              {card.isFinale && (
+                <motion.a
+                  href="/"
+                  onClick={trackGetYourOwnClick}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.8, duration: 0.6, ease: EASE }}
+                  className={`label relative z-20 mt-5 inline-block underline-offset-4 hover:underline ${faint(tone)}`}
+                >
+                  Not {managerName}? Get your own →
+                </motion.a>
               )}
             </div>
           </motion.div>

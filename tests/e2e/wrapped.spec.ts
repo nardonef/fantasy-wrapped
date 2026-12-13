@@ -301,6 +301,33 @@ test("ballot links still navigate normally with the click-tracking handler attac
   await expect(page).toHaveURL(/\/w\/sleeper\/1269125082375008256\/2025\/\d+/);
 });
 
+async function playToFinale(page: Page) {
+  await page.goto(WRAPPED_URL);
+  await expect(page.getByTestId("story-player")).toBeVisible();
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) {
+    await next.click();
+  }
+}
+
+test("copying the story link says so", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // Desktop browsers without a share sheet take the clipboard path.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  });
+  await playToFinale(page);
+  await page.getByRole("button", { name: /send it to the chat/i }).click();
+  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(WRAPPED_URL);
+});
+
+test("the finale offers a friend who opened the link their own Wrapped", async ({ page }) => {
+  await playToFinale(page);
+  await page.getByRole("link", { name: /get your own/i }).click();
+  await expect(page.getByLabel("Sleeper username")).toBeVisible();
+});
+
 test("unknown roster 404s", async ({ page }) => {
   const response = await page.goto("/w/sleeper/1269125082375008256/2025/99");
   expect(response?.status()).toBe(404);
