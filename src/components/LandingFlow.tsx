@@ -121,7 +121,12 @@ export function LandingFlow() {
 
   return (
     <div data-testid="landing-form" className="mt-[44px] w-full max-w-[460px] text-left">
-      <AnimatePresence mode="wait">
+      {/*
+       * initial={false}: the first step renders at rest, not at opacity 0
+       * waiting for hydration, so the form is there in the server HTML on a
+       * slow phone. Later steps still animate in.
+       */}
+      <AnimatePresence mode="wait" initial={false}>
         {phase.step === "user" && (
           <motion.div
             key="user"
@@ -183,7 +188,7 @@ export function LandingFlow() {
               </div>
             </div>
 
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               {provider === "sleeper" && (
                 <motion.form
                   key="sleeper"
