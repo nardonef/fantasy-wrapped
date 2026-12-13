@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { currentNflSeason } from "@/lib/season";
 import { createHttpSleeperApi } from "@/providers/sleeper";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ const leagueListSchema = z.array(
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const username = url.searchParams.get("username")?.trim();
-  const season = url.searchParams.get("season") ?? "2025";
+  const season = url.searchParams.get("season") ?? String(currentNflSeason());
   if (!username) {
     return NextResponse.json({ error: "username is required" }, { status: 400 });
   }

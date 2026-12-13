@@ -1,4 +1,9 @@
 import { LandingFlow } from "@/components/LandingFlow";
+import { selectableSeasons } from "@/lib/season";
+
+// The page is otherwise static. Re-render it daily so the season picker rolls
+// over to the new season in August without waiting for a deploy.
+export const revalidate = 86400;
 
 export default function Home() {
   return (
@@ -21,7 +26,7 @@ export default function Home() {
           nothing forgotten, nothing forgiven.
         </p>
 
-        <LandingFlow />
+        <LandingFlow seasons={selectableSeasons()} />
       </main>
 
       <footer className="relative z-10 flex h-14 shrink-0 items-center border-t border-[#16161f] px-8">

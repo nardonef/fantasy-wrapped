@@ -29,7 +29,6 @@ type Phase =
   | { step: "syncing"; leagueName: string }
   | { step: "teams"; synced: Synced };
 
-const SEASONS = [2025, 2024, 2023];
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /** Every list on this page is hairline-ruled rather than boxed. */
@@ -38,12 +37,16 @@ const LIST = "mt-3 divide-y divide-chalk/12 border-y border-chalk/12";
 type Provider = "sleeper" | "yahoo";
 const PROVIDER_STORAGE_KEY = "wrapped:lastProvider";
 
-export function LandingFlow() {
+/**
+ * `seasons` comes from the server, newest first, so the server-rendered markup
+ * and the client's first render agree on which season is selected.
+ */
+export function LandingFlow({ seasons }: { seasons: number[] }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ step: "user" });
   const [provider, setProviderState] = useState<Provider>("sleeper");
   const [username, setUsername] = useState("");
-  const [season, setSeason] = useState(SEASONS[0]);
+  const [season, setSeason] = useState(seasons[0]);
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -234,7 +237,7 @@ export function LandingFlow() {
                       Season
                     </span>
                     <div role="radiogroup" aria-label="Season" className="flex flex-wrap gap-2">
-                      {SEASONS.map((s) => {
+                      {seasons.map((s) => {
                         const selected = s === season;
                         return (
                           <label
@@ -300,7 +303,7 @@ export function LandingFlow() {
                       Season
                     </span>
                     <div role="radiogroup" aria-label="Season" className="flex flex-wrap gap-2">
-                      {SEASONS.map((s) => {
+                      {seasons.map((s) => {
                         const selected = s === season;
                         return (
                           <label
