@@ -25,7 +25,10 @@ describe("handleLeagueRecordInterest", () => {
 
   it("rejects a malformed email without recording it", async () => {
     const record = vi.fn();
-    const result = await handleLeagueRecordInterest({ ...valid, email: "not-an-email" }, { record });
+    const result = await handleLeagueRecordInterest(
+      { ...valid, email: "not-an-email" },
+      { record },
+    );
     expect(result).toEqual({ ok: false, status: 400, error: "That email doesn't look right." });
     expect(record).not.toHaveBeenCalled();
   });

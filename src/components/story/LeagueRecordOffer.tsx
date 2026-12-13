@@ -88,8 +88,8 @@ export function LeagueRecordOffer({ provider, leagueId, season, rosterId, tone }
   return (
     <form onSubmit={submit} className="relative z-20 mt-5" data-testid="league-record-form">
       <p className={`text-sm ${dim}`}>
-        Every season, every champion, every rivalry, for ${LEAGUE_RECORD_PRICE_USD} a league.
-        It isn't built yet. Leave an email and you'll hear first. No charge today.
+        Every season, every champion, every rivalry, for ${LEAGUE_RECORD_PRICE_USD} a league. It
+        isn't built yet. Leave an email and you'll hear first. No charge today.
       </p>
       <div className={`mt-3 flex border ${border}`}>
         <label htmlFor="league-record-email" className="sr-only">
