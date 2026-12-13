@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedLeagueBundle } from "@/providers/types";
-import { standingsChanged, type StoredStanding } from "./standings-changed";
+import { type StoredStanding, standingsChanged } from "./standings-changed";
 
 const stored: StoredStanding[] = [
   { providerRosterId: "1", wins: 10, losses: 4, ties: 0, pointsFor: 1700.5, finalRank: null },
