@@ -2,7 +2,7 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { cache } from "react";
 import { fallbackCopy } from "@/copy/fallback";
 import type { WrappedCopy } from "@/copy/schema";
-import { writeCopy } from "@/copy/writer";
+import { shouldCacheCopy, writeCopy } from "@/copy/writer";
 import { db } from "@/db";
 import type { Provider } from "@/db/schema";
 import { leagues, teams, wrappedScripts } from "@/db/schema";
@@ -135,7 +135,7 @@ export const getWrapped = cache(async function getWrapped(
       if (await tryClaimGeneration(team.id)) {
         const result = await writeCopy(script);
         copy = result.copy;
-        if (!result.usedFallback) {
+        if (shouldCacheCopy(result, script)) {
           await db
             .update(wrappedScripts)
             .set({
