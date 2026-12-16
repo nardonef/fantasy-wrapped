@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { pruneRateLimitWindows, rateLimit } from "@/lib/rate-limit";
 import { decryptCookieValue, YAHOO_TOKEN_COOKIE } from "@/lib/yahoo-cookies";
-import { createHttpYahooApi, fetchYahooLeagueBundle } from "@/providers/yahoo";
+import { createHttpYahooApi, fetchYahooLeagueBundle, findOwnedRosterId } from "@/providers/yahoo";
 import { persistBundle } from "@/sync/persist";
 import { resolveYourRosterId } from "@/sync/resolve-roster";
 import { writeTeamSeasonStats } from "@/sync/team-season-stats";
@@ -62,7 +62,8 @@ export async function POST(request: NextRequest) {
     // to the user-facing sync latency, while still completing server-side.
     after(() => writeTeamSeasonStats(db, bundle, teamIdByRoster));
 
-    const yourRosterId = resolveYourRosterId(bundle.teams, parsed.data.guid);
+    const yourRosterId =
+      resolveYourRosterId(bundle.teams, parsed.data.guid) ?? findOwnedRosterId(bundle.teams);
 
     const response = NextResponse.json({
       provider: "yahoo",

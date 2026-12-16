@@ -5,7 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { CardScript } from "@/engine";
 import { fallbackCopy } from "./fallback";
 import { type WrappedCopy, wrappedCopySchema } from "./schema";
-import { validateCardCopy } from "./validate";
+import { OPTIONAL_FACT_KEYS, validateCardCopy } from "./validate";
 
 /**
  * Haiku, deliberately. This task is "write eleven short sentences that reuse
@@ -94,9 +94,15 @@ export function buildPrompt(script: CardScript, feedback?: string): string {
     "",
     "Here is the manager's card script. Each card's `facts` object contains the only numbers and names you may use — reproduce every number verbatim (same decimals). The `headline` is a working draft for orientation, not copy to reuse.",
     "",
+    "How to read the facts:",
+    `- Every number in a card's facts must appear in its copy, except these context-only keys, which the card already displays: ${[...OPTIONAL_FACT_KEYS].join(", ")}. Use them only if they make the line better.`,
+    '- Write numbers as digits. A whole number from 2 to 20 may be spelled out instead ("third in points", "two losses"); anything with a decimal or above 20 must be digits.',
+    "- season-summary: `finish` and `finalRank` are where the season ended, playoffs included. `standingsRank` is the regular-season standings position and can differ from the finish; it's optional, so don't present the two as contradicting each other. `pointsForRank` is the rank by total points scored.",
+    "- global-* cards: `percentile` is the share of tracked team-seasons this team beats (or trails, when direction is wince); `poolSize` is how many team-seasons were tracked.",
+    "",
     cardsJson,
     "",
-    "Write copy for every card (same order, keyed by insightId) and for the archetype finale. The archetype title should be its name; the body is the accusation, built from its evidence.",
+    "Write copy for every card (same order, keyed by insightId) and for the archetype finale. The archetype title should be its name; the body is the accusation, built from its evidence. The archetype goes in `archetype` only — never as an entry in `cards`.",
     ...(feedback ? ["", `Previous attempt failed validation: ${feedback}. Fix exactly this.`] : []),
   ].join("\n");
 }
@@ -130,6 +136,18 @@ export function createClaudeGenerate(): GenerateFn {
       },
     };
   };
+}
+
+/**
+ * Whether a generation's copy should be cached. A partial salvage — some
+ * cards from the model, the rest deterministic fallback — is cached: refusing
+ * it meant every later view of that Wrapped paid for another generation that
+ * usually failed the same way. A total failure (the call threw, or not one
+ * card survived validation) is not, so a fixed key or prompt gets another try.
+ */
+export function shouldCacheCopy(result: { telemetry: CopyTelemetry }, script: CardScript): boolean {
+  const { error, fellBack } = result.telemetry;
+  return error === null && fellBack.length < script.cards.length;
 }
 
 /**
