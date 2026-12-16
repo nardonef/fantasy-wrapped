@@ -166,6 +166,8 @@ export const yahooUserLeagueSchema = z
     name: z.string(),
     season: numericString,
     num_teams: numericString,
+    /** Last season's league as "<game_key>_<league_id>"; empty or absent for a new league. */
+    renew: z.string().nullish(),
   })
   .loose();
 export type YahooUserLeague = z.infer<typeof yahooUserLeagueSchema>;

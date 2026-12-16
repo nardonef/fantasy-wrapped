@@ -19,12 +19,34 @@ test.describe("Yahoo connect flow", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("picker renders leagues and syncing redirects to the story", async ({ page }) => {
+  test("picker sections seasons by league and syncing redirects to the story", async ({ page }) => {
     await page.route("**/api/yahoo/leagues", async (route) => {
       await route.fulfill({
         json: {
           guid: "GUID-1",
-          leagues: [{ leagueKey: "423.l.1", name: "Legends Only League", season: 2025, teams: 10 }],
+          leagues: [
+            {
+              leagueKey: "414.l.7",
+              name: "Office Pool",
+              season: 2022,
+              teams: 8,
+              previousLeagueKey: null,
+            },
+            {
+              leagueKey: "423.l.1",
+              name: "Legends Only League",
+              season: 2025,
+              teams: 10,
+              previousLeagueKey: "414.l.1",
+            },
+            {
+              leagueKey: "414.l.1",
+              name: "Legends League",
+              season: 2024,
+              teams: 10,
+              previousLeagueKey: null,
+            },
+          ],
         },
       });
     });
@@ -42,8 +64,15 @@ test.describe("Yahoo connect flow", () => {
     });
 
     await page.goto("/connect/yahoo");
-    await expect(page.getByText("Legends Only League")).toBeVisible();
-    await page.getByText("Legends Only League").click();
+    // Newest league first; the renamed 2024 season stays under its 2025 name.
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+      "Legends Only League",
+      "Office Pool",
+    ]);
+    const legends = page.getByRole("region", { name: "Legends Only League" });
+    await expect(legends.getByRole("button")).toHaveText([/^2025/, /^2024.*Legends League/]);
+
+    await legends.getByRole("button", { name: /^2025/ }).click();
     await page.waitForURL("**/w/yahoo/423.l.1/2025/3");
   });
 
