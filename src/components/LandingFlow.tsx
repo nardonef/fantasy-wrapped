@@ -294,48 +294,18 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                     <span className="font-mono text-[11px] leading-none font-medium tracking-[0.16em] text-[#6d6d7c] uppercase">
                       Yahoo fantasy account
                     </span>
-                    <button
-                      type="button"
-                      disabled
-                      className="flex h-[58px] cursor-not-allowed items-center justify-center rounded-[9px] bg-[#7b3fe4] font-display text-[16px] font-semibold text-white opacity-50"
+                    {/* A plain link: the start route is a GET that redirects to Yahoo's consent screen. */}
+                    <a
+                      href="/api/auth/yahoo/start"
+                      className="flex h-[58px] items-center justify-center rounded-[9px] bg-[#7b3fe4] font-display text-[16px] font-semibold text-white transition-opacity duration-150 ease-out hover:opacity-90"
                     >
                       Continue with Yahoo
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-3.5">
-                    <span className="font-mono text-[11px] leading-none font-medium tracking-[0.16em] text-[#6d6d7c] uppercase">
-                      Season
-                    </span>
-                    <div role="radiogroup" aria-label="Season" className="flex flex-wrap gap-2">
-                      {seasons.map((s) => {
-                        const selected = s === season;
-                        return (
-                          <label
-                            key={s}
-                            className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-[7px] border px-[13px] pt-[2px] font-mono text-[13px] leading-none transition-colors duration-150 ease-out [@media(pointer:coarse)]:h-11 ${
-                              selected
-                                ? "border-[#7b3fe4] bg-[#1c1f33] text-[#f4f4f7]"
-                                : "border-[#262633] text-[#75758a]"
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name="season"
-                              value={s}
-                              checked={selected}
-                              onChange={() => setSeason(s)}
-                              className="sr-only"
-                            />
-                            {s}
-                          </label>
-                        );
-                      })}
-                    </div>
+                    </a>
                   </div>
 
                   <p className="m-0 text-[13px] leading-[1.5] text-[#5d5d6b]">
-                    Yahoo support is coming soon.
+                    Sign in with Yahoo, then pick a league from any season. We only read league
+                    data.
                   </p>
                 </motion.div>
               )}

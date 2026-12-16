@@ -27,6 +27,8 @@ including for the repo owner — verified live, not just configured.
 - Deployed on Vercel + Neon; CI (lint/typecheck/test/build/e2e) on every push
 - Yahoo ingest (OAuth 2.0, ephemeral access-token-only — no refresh token
   persisted) → normalized bundle → Postgres, same engine/story path as Sleeper
+- Yahoo is live on the landing page ("Continue with Yahoo"); verified end to end
+  on a real league (`fixtures/yahoo/461.l.543958`)
 
 ## Next
 
@@ -61,10 +63,6 @@ including for the repo owner — verified live, not just configured.
 
 ## Blocked on Frank
 
-- [ ] **Enable the "Continue with Yahoo" CTA.** Yahoo approved API access on
-      2026-12-15 and a real league (Blake's Shoes 2025) now syncs end to end
-      (see `fixtures/yahoo/461.l.543958`). The CTA is still disabled ("coming
-      soon") and the old direct link's e2e test is still skipped.
 - [ ] ESPN credentials/cookie auth → ESPN adapter (after Yahoo)
 
 ## Not started / deferred
