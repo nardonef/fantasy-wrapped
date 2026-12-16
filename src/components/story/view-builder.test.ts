@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fallbackCopy } from "@/copy/fallback";
 import { computeSeasonFacts, generateCardScript } from "@/engine";
 import { createFixtureSleeperApi, fetchSleeperLeagueBundle } from "@/providers/sleeper";
+import { createFixtureYahooApi, fetchYahooLeagueBundle } from "@/providers/yahoo";
 import { buildStoryCards } from "./model";
 
 /**
@@ -45,6 +46,27 @@ describe.each(LEAGUES)("story cards for league %s", (leagueId) => {
 
     await expect(JSON.stringify(rendered, null, 2)).toMatchFileSnapshot(
       `__golden__/${leagueId}.json`,
+    );
+  });
+});
+
+// Blake's Shoes 2025 (Yahoo): team 9 was 4th in the regular season but finished 5th after
+// the playoffs. The card's subtitle says "5th place", so the Finish row must agree.
+describe("season-summary Finish row", () => {
+  it("shows the final finish, not the regular-season standing", async () => {
+    const leagueKey = "461.l.543958";
+    const bundle = await fetchYahooLeagueBundle(
+      createFixtureYahooApi(path.join(__dirname, "../../../fixtures/yahoo", leagueKey)),
+      leagueKey,
+    );
+    const facts = computeSeasonFacts(bundle);
+    expect(facts.teams["9"]).toMatchObject({ standingsRank: 4, finalRank: 5 });
+
+    const script = generateCardScript(facts, "9", {});
+    const cards = buildStoryCards(script, fallbackCopy(script), facts.teams["9"], facts);
+    const summary = cards.find((c) => c.key.endsWith("-season-summary"));
+    expect(summary?.view.rows).toContainEqual(
+      expect.objectContaining({ label: "Finish", value: "5th of 12" }),
     );
   });
 });

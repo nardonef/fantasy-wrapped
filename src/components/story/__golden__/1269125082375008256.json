@@ -446,7 +446,7 @@
             },
             {
               "label": "Finish",
-              "value": "6th of 10",
+              "value": "4th of 10",
               "accent": "text-card-red"
             }
           ]
@@ -761,8 +761,8 @@
             },
             {
               "label": "Finish",
-              "value": "3rd of 10",
-              "accent": "text-flag"
+              "value": "6th of 10",
+              "accent": "text-card-red"
             }
           ]
         }
@@ -1061,8 +1061,8 @@
             },
             {
               "label": "Finish",
-              "value": "4th of 10",
-              "accent": "text-card-red"
+              "value": "3rd of 10",
+              "accent": "text-flag"
             }
           ]
         }
@@ -1329,7 +1329,7 @@
             },
             {
               "label": "Finish",
-              "value": "10th of 10",
+              "value": "7th of 10",
               "accent": "text-card-red"
             }
           ]
@@ -1568,7 +1568,7 @@
             },
             {
               "label": "Finish",
-              "value": "10th of 10",
+              "value": "7th of 10",
               "accent": "text-card-red"
             }
           ]
@@ -2195,7 +2195,7 @@
             },
             {
               "label": "Finish",
-              "value": "7th of 10",
+              "value": "9th of 10",
               "accent": "text-card-red"
             }
           ]
@@ -2532,7 +2532,7 @@
             },
             {
               "label": "Finish",
-              "value": "9th of 10",
+              "value": "10th of 10",
               "accent": "text-card-red"
             }
           ]
@@ -2823,7 +2823,7 @@
             },
             {
               "label": "Finish",
-              "value": "1st of 10",
+              "value": "2nd of 10",
               "accent": "text-flag"
             }
           ]
@@ -3120,7 +3120,7 @@
             },
             {
               "label": "Finish",
-              "value": "2nd of 10",
+              "value": "1st of 10",
               "accent": "text-flag"
             }
           ]
