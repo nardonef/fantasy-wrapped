@@ -54,9 +54,16 @@ function postprocessArray(cleaned: unknown[]): unknown {
   return cleaned;
 }
 
+function isEmptyArray(value: unknown): boolean {
+  return Array.isArray(value) && value.length === 0;
+}
+
 export function cleanYahoo(value: unknown): unknown {
   if (Array.isArray(value)) {
-    return postprocessArray(value.map(cleanYahoo));
+    // Live Yahoo pads sharded resources with empty `[]` placeholders
+    // ([{team_key}, {team_id}, [], {url}, ...]); they carry no data and would
+    // stop the shards from merging.
+    return postprocessArray(value.filter((el) => !isEmptyArray(el)).map(cleanYahoo));
   }
   if (isPlainObject(value)) {
     if (isNumberedCollection(value)) {
@@ -66,7 +73,15 @@ export function cleanYahoo(value: unknown): unknown {
         .map((key) => cleanYahoo(value[key]));
       return postprocessArray(items);
     }
-    return Object.fromEntries(Object.entries(value).map(([key, val]) => [key, cleanYahoo(val)]));
+    // Live Yahoo also mixes numeric-keyed shards in with named fields
+    // ({"0": {matchups: ...}, "week": "1"}); fold each shard into the object.
+    const merged: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value)) {
+      const cleaned = cleanYahoo(val);
+      if (/^\d+$/.test(key) && isPlainObject(cleaned)) Object.assign(merged, cleaned);
+      else merged[key] = cleaned;
+    }
+    return merged;
   }
   return value;
 }

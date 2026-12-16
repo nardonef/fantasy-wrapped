@@ -10,6 +10,7 @@ import type {
 } from "@/providers/types";
 import {
   type YahooScoreboardMatchup,
+  type YahooTransaction,
   yahooDraftResultsSchema,
   yahooLeagueSchema,
   yahooRosterSchema,
@@ -30,6 +31,17 @@ export type YahooLeaguePayloads = {
 };
 
 const NON_STARTING_POSITIONS = new Set(["BN", "IR", "IR+"]);
+const HIDDEN_GUID = "--hidden--";
+
+/** The signed-in user's roster. Yahoo masks guids in league data, so the guid from
+ * /users;use_login=1 never matches a team — but each team carries is_owned_by_current_login. */
+export function findOwnedRosterId(teams: NormalizedTeam[]): string | null {
+  const owned = teams.find(
+    (t) =>
+      Number((t.raw as { is_owned_by_current_login?: unknown }).is_owned_by_current_login) === 1,
+  );
+  return owned?.providerRosterId ?? null;
+}
 
 function unwrapLeague(raw: unknown): unknown {
   const cleaned = cleanYahoo(raw) as { fantasy_content?: { league?: unknown } };
@@ -71,9 +83,14 @@ function barePlayerId(playerKey: string): string {
   return playerKey.split(".p.")[1];
 }
 
-function normalizeTransactionType(type: string): TransactionType {
-  if (type === "trade" || type === "waiver") return type;
-  if (type === "add" || type === "drop") return "free_agent";
+/** Yahoo types a pickup as "add", "drop" or "add/drop" whether it cleared waivers or
+ * not; only the added player's `source_type` ("waivers" vs "freeagents") says which. */
+function normalizeTransactionType(tx: YahooTransaction): TransactionType {
+  if (tx.type === "trade" || tx.type === "waiver") return tx.type;
+  if (tx.type === "add" || tx.type === "drop" || tx.type === "add/drop") {
+    const fromWaivers = tx.players?.some((p) => p.transaction_data?.source_type === "waivers");
+    return fromWaivers ? "waiver" : "free_agent";
+  }
   return "commissioner";
 }
 
@@ -85,7 +102,8 @@ export function normalizeYahooLeague(payloads: YahooLeaguePayloads): NormalizedL
     const outcome = team.team_standings?.outcome_totals;
     return {
       providerRosterId: String(team.team_id),
-      providerUserId: manager?.guid ?? null,
+      // Yahoo masks every manager's guid in league data, the caller's own included.
+      providerUserId: manager?.guid && manager.guid !== HIDDEN_GUID ? manager.guid : null,
       displayName: team.name,
       teamName: null,
       avatarUrl: null,
@@ -229,7 +247,7 @@ export function normalizeYahooLeague(payloads: YahooLeaguePayloads): NormalizedL
         // STATUS.md's "Known limitations" (Task 14). Revisit if/when
         // week-accurate transaction attribution is needed for Yahoo.
         week: 0,
-        type: normalizeTransactionType(tx.type),
+        type: normalizeTransactionType(tx),
         rosterIds: [...new Set([...Object.keys(adds), ...Object.keys(drops)])],
         assets,
         executedAt: tx.timestamp != null ? new Date(toInt(tx.timestamp) * 1000) : null,
