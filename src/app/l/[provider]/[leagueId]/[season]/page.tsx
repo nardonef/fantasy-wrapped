@@ -9,6 +9,7 @@ import { leagues } from "@/db/schema";
 import { classifyLeagueArchetypes, computeSeasonFacts } from "@/engine";
 import { computeSuperlatives } from "@/engine/superlatives";
 import { ballotDistinctId, captureServerEvent } from "@/lib/posthog-server";
+import { isSyncedProvider } from "@/lib/synced-provider";
 import { loadBundle } from "@/sync/load";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ type Params = { provider: string; leagueId: string; season: string };
 
 async function loadLeaguePage(params: Params) {
   const season = Number.parseInt(params.season, 10);
-  if (params.provider !== "sleeper" || Number.isNaN(season)) return null;
+  if (!isSyncedProvider(params.provider) || Number.isNaN(season)) return null;
   const [league] = await db
     .select()
     .from(leagues)
