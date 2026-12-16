@@ -112,4 +112,16 @@ describe("cleanYahoo", () => {
       ],
     });
   });
+
+  it("drops the empty [] placeholders live Yahoo pads sharded resources with", () => {
+    expect(
+      cleanYahoo([{ team_key: "461.l.1.t.9" }, { team_id: "9" }, [], { name: "Peter" }]),
+    ).toEqual({ team_key: "461.l.1.t.9", team_id: "9", name: "Peter" });
+  });
+
+  it("folds numeric-keyed shards into an object that also has named fields", () => {
+    expect(
+      cleanYahoo({ "0": { matchups: { "0": { matchup: { week: "1" } }, count: 1 } }, week: "1" }),
+    ).toEqual({ matchups: [{ week: "1" }], week: "1" });
+  });
 });

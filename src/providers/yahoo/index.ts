@@ -4,7 +4,7 @@ import { extractStandingsTeams, normalizeYahooLeague, type YahooLeaguePayloads }
 import { cleanYahoo } from "./yahoo-json";
 
 export { createFixtureYahooApi, createHttpYahooApi } from "./client";
-export { normalizeYahooLeague } from "./normalize";
+export { findOwnedRosterId, normalizeYahooLeague } from "./normalize";
 
 /** Fetch every payload needed to reconstruct one league-season. First fetches the league
  * (to learn num_teams and current_week), then fans out scoreboard-per-week and

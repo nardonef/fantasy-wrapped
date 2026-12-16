@@ -129,6 +129,7 @@ export const yahooTransactionSchema = z
             transaction_data: z
               .object({
                 type: z.string(),
+                source_type: z.string().nullish(),
                 source_team_key: z.string().nullish(),
                 destination_team_key: z.string().nullish(),
               })
