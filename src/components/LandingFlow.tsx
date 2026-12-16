@@ -49,6 +49,7 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
   const [season, setSeason] = useState(seasons[0]);
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [yahooError, setYahooError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sleeperTabRef = useRef<HTMLButtonElement>(null);
   const yahooTabRef = useRef<HTMLButtonElement>(null);
@@ -59,6 +60,16 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
   useEffect(() => {
     const stored = window.localStorage.getItem(PROVIDER_STORAGE_KEY);
     if (stored === "sleeper" || stored === "yahoo") setProviderState(stored);
+
+    // The Yahoo OAuth callback sends a failed sign-in back here with this flag.
+    // Show it once on the Yahoo tab, then drop it so a refresh starts clean.
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("error") === "yahoo_auth_failed") {
+      setProviderState("yahoo");
+      setYahooError("Yahoo sign-in didn't go through. Try again.");
+      url.searchParams.delete("error");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
   }, []);
 
   function setProvider(next: Provider) {
@@ -303,9 +314,12 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                     </a>
                   </div>
 
-                  <p className="m-0 text-[13px] leading-[1.5] text-[#5d5d6b]">
-                    Sign in with Yahoo, then pick a league from any season. We only read league
-                    data.
+                  <p
+                    role={yahooError ? "alert" : undefined}
+                    className={`m-0 text-[13px] leading-[1.5] ${yahooError ? "text-[#ff4a31]" : "text-[#5d5d6b]"}`}
+                  >
+                    {yahooError ??
+                      "Sign in with Yahoo, then pick a league from any season. We only read league data."}
                   </p>
                 </motion.div>
               )}

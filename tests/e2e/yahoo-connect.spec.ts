@@ -9,6 +9,16 @@ test.describe("Yahoo connect flow", () => {
     await expect(link).toHaveAttribute("href", "/api/auth/yahoo/start");
   });
 
+  test("a failed Yahoo sign-in lands on the Yahoo tab with an error", async ({ page }) => {
+    await page.goto("/?error=yahoo_auth_failed");
+    await expect(page.getByRole("tab", { name: "Yahoo" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("alert").filter({ hasText: "Yahoo sign-in" })).toHaveText(
+      "Yahoo sign-in didn't go through. Try again.",
+    );
+    // The flag is cleared, so a refresh doesn't show a stale error.
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   test("picker renders leagues and syncing redirects to the story", async ({ page }) => {
     await page.route("**/api/yahoo/leagues", async (route) => {
       await route.fulfill({
