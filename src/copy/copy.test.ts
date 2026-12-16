@@ -3,8 +3,8 @@ import type { CardScript, WrappedCard } from "@/engine";
 import { allInsights } from "@/engine/insights";
 import { FALLBACK_TITLES, fallbackCopy } from "./fallback";
 import type { WrappedCopy } from "./schema";
-import { validateCardCopy } from "./validate";
-import { buildPrompt, writeCopy } from "./writer";
+import { OPTIONAL_FACT_KEYS, validateCardCopy } from "./validate";
+import { buildPrompt, shouldCacheCopy, writeCopy } from "./writer";
 
 const card = (facts: WrappedCard["facts"]): WrappedCard => ({
   insightId: "test-card",
@@ -41,6 +41,68 @@ describe("validateCardCopy", () => {
     const c = card({ actualRecord: "4-10", costTheGame: true, week: 1 });
     expect(validateCardCopy(c, { title: "You went 4-10", body: "" }).valid).toBe(true);
     expect(validateCardCopy(c, { title: "You went 10-4", body: "" }).valid).toBe(false);
+  });
+
+  // Real Haiku output from production scripts that used to fail validation.
+  it("accepts small whole numbers spelled out as cardinals or ordinals", () => {
+    expect(
+      validateCardCopy(card({ pointsForRank: 3 }), { title: "Third in points", body: "" }).valid,
+    ).toBe(true);
+    expect(
+      validateCardCopy(card({ flippableLosses: 2 }), { title: "Two losses already won", body: "" })
+        .valid,
+    ).toBe(true);
+    expect(
+      validateCardCopy(card({ length: 4 }), { title: "Weeks 2–5: four straight losses", body: "" })
+        .valid,
+    ).toBe(true);
+    expect(
+      validateCardCopy(card({ weeklyRank: 2 }), {
+        title: "",
+        body: "You scored the second-best week in the league.",
+      }).valid,
+    ).toBe(true);
+  });
+
+  it("still rejects the wrong word, words inside other words, and words for big or decimal numbers", () => {
+    expect(validateCardCopy(card({ rank: 3 }), { title: "Fourth in points", body: "" }).valid).toBe(
+      false,
+    );
+    // "four" must not match inside "fourteen".
+    expect(validateCardCopy(card({ length: 4 }), { title: "Fourteen weeks", body: "" }).valid).toBe(
+      false,
+    );
+    expect(
+      validateCardCopy(card({ points: 21 }), { title: "Twenty-one points", body: "" }).valid,
+    ).toBe(false);
+    expect(validateCardCopy(card({ avg: 2.5 }), { title: "Two and a half", body: "" }).valid).toBe(
+      false,
+    );
+  });
+
+  it("does not require context-only facts the layout already shows", () => {
+    const global = card({ poolSize: 88, direction: "brag", percentile: 81 });
+    expect(
+      validateCardCopy(global, { title: "Beats 81% of all tracked seasons", body: "" }).valid,
+    ).toBe(true);
+    expect(validateCardCopy(global, { title: "Beats most seasons", body: "" }).missing).toEqual([
+      "81",
+    ]);
+
+    const summary = card({
+      record: "8-6",
+      pointsFor: 1929,
+      pointsForRank: 3,
+      finalRank: 6,
+      standingsRank: 3,
+      leagueSize: 10,
+    });
+    expect(
+      validateCardCopy(summary, {
+        title: "8-6, 1929 points, 6th place",
+        body: "Third in points. Sixth when it counted.",
+      }).valid,
+    ).toBe(true);
   });
 });
 
@@ -170,6 +232,50 @@ describe("writeCopy", () => {
     expect(prompt).toContain("Tone Guide");
     expect(prompt).toContain("504.6");
     expect(prompt).toContain("TestManager");
+  });
+
+  it("tells the model which facts are optional and what the summary ranks mean", () => {
+    const prompt = buildPrompt(script);
+    for (const key of OPTIONAL_FACT_KEYS) expect(prompt).toContain(key);
+    expect(prompt).toContain("`standingsRank` is the regular-season standings position");
+    expect(prompt).toContain("never as an entry in `cards`");
+  });
+});
+
+describe("shouldCacheCopy", () => {
+  const badSecondCard: WrappedCopy = {
+    ...goodCopy,
+    cards: [goodCopy.cards[0], { insightId: "flippable-losses", title: "x", body: "y" }],
+  };
+
+  it("caches clean generated copy", async () => {
+    const result = await writeCopy(script, async () => ({ copy: goodCopy, usage }));
+    expect(shouldCacheCopy(result, script)).toBe(true);
+  });
+
+  // Not caching a partial salvage made every later view pay for another
+  // generation that usually failed the same way.
+  it("caches a partial salvage where only some cards fell back", async () => {
+    const result = await writeCopy(script, async () => ({ copy: badSecondCard, usage }));
+    expect(result.usedFallback).toBe(true);
+    expect(shouldCacheCopy(result, script)).toBe(true);
+  });
+
+  it("does not cache when generation threw, so a fixed key gets another try", async () => {
+    const result = await writeCopy(script, async () => {
+      throw new Error("invalid x-api-key");
+    });
+    expect(shouldCacheCopy(result, script)).toBe(false);
+  });
+
+  it("does not cache when every card fell back", async () => {
+    const allBad: WrappedCopy = {
+      ...goodCopy,
+      cards: script.cards.map((c) => ({ insightId: c.insightId, title: "x", body: "y" })),
+    };
+    const result = await writeCopy(script, async () => ({ copy: allBad, usage }));
+    expect(result.telemetry.fellBack).toHaveLength(script.cards.length);
+    expect(shouldCacheCopy(result, script)).toBe(false);
   });
 });
 

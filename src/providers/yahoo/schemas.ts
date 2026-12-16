@@ -67,6 +67,7 @@ export type YahooLeague = z.infer<typeof yahooLeagueSchema>;
 export const yahooScoreboardMatchupSchema = z
   .object({
     week: numericString,
+    week_end: z.string().nullish(),
     is_playoffs: numericString.nullish(),
     is_consolation: numericString.nullish(),
     teams: z.array(
@@ -126,9 +127,13 @@ export const yahooTransactionSchema = z
         z
           .object({
             player_key: z.string(),
+            name: z.object({ full: z.string() }).loose().nullish(),
+            display_position: z.string().nullish(),
+            editorial_team_abbr: z.string().nullish(),
             transaction_data: z
               .object({
                 type: z.string(),
+                source_type: z.string().nullish(),
                 source_team_key: z.string().nullish(),
                 destination_team_key: z.string().nullish(),
               })
