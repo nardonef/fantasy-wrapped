@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { db as Database } from "@/db";
 import {
   draftPicks,
@@ -8,8 +8,10 @@ import {
   players,
   teams,
   transactions,
+  wrappedScripts,
 } from "@/db/schema";
 import type { NormalizedLeagueBundle } from "@/providers/types";
+import { standingsChanged } from "./standings-changed";
 
 const CHUNK_SIZE = 1000;
 
@@ -23,13 +25,40 @@ function chunk<T>(rows: T[], size: number): T[][] {
  * Idempotently write one normalized league-season to Postgres.
  * Leagues/teams/players are upserted (stable ids across re-syncs, so
  * wrapped_scripts survive); matchups/player_scores/transactions/draft_picks
- * are replaced wholesale inside the transaction.
+ * are replaced wholesale inside the transaction. Cached wrapped_scripts are
+ * dropped only when the re-sync brought new results (see standingsChanged).
  */
 export async function persistBundle(
   db: typeof Database,
   bundle: NormalizedLeagueBundle,
 ): Promise<{ leagueId: string; teamIdByRoster: Map<string, string> }> {
   return db.transaction(async (tx) => {
+    // What the last sync stored, read before it's overwritten, so we can tell
+    // whether this one brought new results.
+    const [previousLeague] = await tx
+      .select({ id: leagues.id, lastScoredWeek: leagues.lastScoredWeek })
+      .from(leagues)
+      .where(
+        and(
+          eq(leagues.provider, bundle.league.provider),
+          eq(leagues.providerLeagueId, bundle.league.providerLeagueId),
+          eq(leagues.season, bundle.league.season),
+        ),
+      );
+    const previousTeams = previousLeague
+      ? await tx
+          .select({
+            providerRosterId: teams.providerRosterId,
+            wins: teams.wins,
+            losses: teams.losses,
+            ties: teams.ties,
+            pointsFor: teams.pointsFor,
+            finalRank: teams.finalRank,
+          })
+          .from(teams)
+          .where(eq(teams.leagueId, previousLeague.id))
+      : [];
+
     const [league] = await tx
       .insert(leagues)
       .values({
@@ -220,6 +249,13 @@ export async function persistBundle(
     const staleIds = staleTeams.map((t) => t.id).filter((id) => !keepIds.has(id));
     if (staleIds.length > 0) {
       await tx.delete(teams).where(inArray(teams.id, staleIds));
+    }
+
+    // A Wrapped built mid-season (or mid-playoffs) is rebuilt once new
+    // results land; one built from a finished season keeps its paid-for copy.
+    if (previousLeague && standingsChanged(previousLeague.lastScoredWeek, previousTeams, bundle)) {
+      const teamIds = [...teamIdByRoster.values()];
+      await tx.delete(wrappedScripts).where(inArray(wrappedScripts.teamId, teamIds));
     }
 
     return { leagueId, teamIdByRoster };
