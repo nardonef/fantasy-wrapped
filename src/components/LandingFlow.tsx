@@ -29,7 +29,6 @@ type Phase =
   | { step: "syncing"; leagueName: string }
   | { step: "teams"; synced: Synced };
 
-const SEASONS = [2025, 2024, 2023];
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /** Every list on this page is hairline-ruled rather than boxed. */
@@ -38,14 +37,19 @@ const LIST = "mt-3 divide-y divide-chalk/12 border-y border-chalk/12";
 type Provider = "sleeper" | "yahoo";
 const PROVIDER_STORAGE_KEY = "wrapped:lastProvider";
 
-export function LandingFlow() {
+/**
+ * `seasons` comes from the server, newest first, so the server-rendered markup
+ * and the client's first render agree on which season is selected.
+ */
+export function LandingFlow({ seasons }: { seasons: number[] }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ step: "user" });
   const [provider, setProviderState] = useState<Provider>("sleeper");
   const [username, setUsername] = useState("");
-  const [season, setSeason] = useState(SEASONS[0]);
+  const [season, setSeason] = useState(seasons[0]);
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [yahooError, setYahooError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sleeperTabRef = useRef<HTMLButtonElement>(null);
   const yahooTabRef = useRef<HTMLButtonElement>(null);
@@ -56,6 +60,16 @@ export function LandingFlow() {
   useEffect(() => {
     const stored = window.localStorage.getItem(PROVIDER_STORAGE_KEY);
     if (stored === "sleeper" || stored === "yahoo") setProviderState(stored);
+
+    // The Yahoo OAuth callback sends a failed sign-in back here with this flag.
+    // Show it once on the Yahoo tab, then drop it so a refresh starts clean.
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("error") === "yahoo_auth_failed") {
+      setProviderState("yahoo");
+      setYahooError("Yahoo sign-in didn't go through. Try again.");
+      url.searchParams.delete("error");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
   }, []);
 
   function setProvider(next: Provider) {
@@ -239,7 +253,7 @@ export function LandingFlow() {
                       Season
                     </span>
                     <div role="radiogroup" aria-label="Season" className="flex flex-wrap gap-2">
-                      {SEASONS.map((s) => {
+                      {seasons.map((s) => {
                         const selected = s === season;
                         return (
                           <label
@@ -291,48 +305,21 @@ export function LandingFlow() {
                     <span className="font-mono text-[11px] leading-none font-medium tracking-[0.16em] text-[#6d6d7c] uppercase">
                       Yahoo fantasy account
                     </span>
-                    <button
-                      type="button"
-                      disabled
-                      className="flex h-[58px] cursor-not-allowed items-center justify-center rounded-[9px] bg-[#7b3fe4] font-display text-[16px] font-semibold text-white opacity-50"
+                    {/* A plain link: the start route is a GET that redirects to Yahoo's consent screen. */}
+                    <a
+                      href="/api/auth/yahoo/start"
+                      className="flex h-[58px] items-center justify-center rounded-[9px] bg-[#7b3fe4] font-display text-[16px] font-semibold text-white transition-opacity duration-150 ease-out hover:opacity-90"
                     >
                       Continue with Yahoo
-                    </button>
+                    </a>
                   </div>
 
-                  <div className="flex items-center gap-3.5">
-                    <span className="font-mono text-[11px] leading-none font-medium tracking-[0.16em] text-[#6d6d7c] uppercase">
-                      Season
-                    </span>
-                    <div role="radiogroup" aria-label="Season" className="flex flex-wrap gap-2">
-                      {SEASONS.map((s) => {
-                        const selected = s === season;
-                        return (
-                          <label
-                            key={s}
-                            className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-[7px] border px-[13px] pt-[2px] font-mono text-[13px] leading-none transition-colors duration-150 ease-out [@media(pointer:coarse)]:h-11 ${
-                              selected
-                                ? "border-[#7b3fe4] bg-[#1c1f33] text-[#f4f4f7]"
-                                : "border-[#262633] text-[#75758a]"
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name="season"
-                              value={s}
-                              checked={selected}
-                              onChange={() => setSeason(s)}
-                              className="sr-only"
-                            />
-                            {s}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <p className="m-0 text-[13px] leading-[1.5] text-[#5d5d6b]">
-                    Yahoo support is coming soon.
+                  <p
+                    role={yahooError ? "alert" : undefined}
+                    className={`m-0 text-[13px] leading-[1.5] ${yahooError ? "text-[#ff4a31]" : "text-[#5d5d6b]"}`}
+                  >
+                    {yahooError ??
+                      "Sign in with Yahoo, then pick a league from any season. We only read league data."}
                   </p>
                 </motion.div>
               )}

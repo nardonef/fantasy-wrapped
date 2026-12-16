@@ -1,5 +1,6 @@
 import { gunzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
+import { currentNflSeason } from "../../src/lib/season";
 
 const WRAPPED_URL = "/w/sleeper/1269125082375008256/2025/5";
 
@@ -29,6 +30,12 @@ test("landing page renders the pitch and username form", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Wrapped");
   await expect(page.getByLabel("Sleeper username")).toBeVisible();
+});
+
+test("landing preselects the season being played now", async ({ page }) => {
+  await page.goto("/");
+  const current = page.getByRole("radio", { name: String(currentNflSeason()) });
+  await expect(current).toBeChecked();
 });
 
 test("landing stays a single stacked column at every width", async ({ page }) => {

@@ -1,14 +1,22 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Yahoo connect flow", () => {
-  // The landing page's "Connect Yahoo instead" entry point is temporarily
-  // hidden while Yahoo's Fantasy Sports API access application is pending
-  // (see STATUS.md) — the app currently 403s on real Yahoo accounts even
-  // though the OAuth handshake itself is correct. Re-enable once approved.
-  test.skip("landing page links to the Yahoo OAuth start route", async ({ page }) => {
+  test("landing page's Yahoo tab links to the Yahoo OAuth start route", async ({ page }) => {
     await page.goto("/");
-    const link = page.getByRole("link", { name: "Connect Yahoo instead" });
+    await page.getByRole("tab", { name: "Yahoo" }).click();
+    const link = page.getByRole("link", { name: "Continue with Yahoo" });
+    await expect(link).toBeVisible();
     await expect(link).toHaveAttribute("href", "/api/auth/yahoo/start");
+  });
+
+  test("a failed Yahoo sign-in lands on the Yahoo tab with an error", async ({ page }) => {
+    await page.goto("/?error=yahoo_auth_failed");
+    await expect(page.getByRole("tab", { name: "Yahoo" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("alert").filter({ hasText: "Yahoo sign-in" })).toHaveText(
+      "Yahoo sign-in didn't go through. Try again.",
+    );
+    // The flag is cleared, so a refresh doesn't show a stale error.
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("picker renders leagues and syncing redirects to the story", async ({ page }) => {

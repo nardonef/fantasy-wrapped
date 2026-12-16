@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import type { Provider } from "@/db/schema";
+import { isSyncedProvider } from "@/lib/synced-provider";
 import { getWrapped } from "@/sync/wrapped";
 
 export const size = { width: 1200, height: 630 };
@@ -19,13 +20,12 @@ type Params = {
  */
 export default async function OgImage({ params }: { params: Promise<Params> }) {
   const p = await params;
-  const wrapped =
-    p.provider === "sleeper"
-      ? // withCopy: false — this image renders the archetype name and never
-        // reads copy. Generating it here would block a link unfurl on the LLM,
-        // and chat clients give up long before that finishes.
-        await getWrapped(p.provider as Provider, p.leagueId, Number(p.season), p.rosterId, false)
-      : null;
+  const wrapped = isSyncedProvider(p.provider)
+    ? // withCopy: false — this image renders the archetype name and never
+      // reads copy. Generating it here would block a link unfurl on the LLM,
+      // and chat clients give up long before that finishes.
+      await getWrapped(p.provider as Provider, p.leagueId, Number(p.season), p.rosterId, false)
+    : null;
 
   const archetype = wrapped?.script.archetype.name ?? "Fantasy Wrapped";
   const manager = wrapped?.team.displayName ?? "";

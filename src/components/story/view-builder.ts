@@ -113,6 +113,8 @@ export function buildView({ card, layout, tone, ghost, team, facts }: BuildViewI
         const inRun = from != null && to != null && w.week >= from && w.week <= to;
         return { week: w.week, value: w.score, highlight: w.week === peak || inRun };
       });
+      // Where the season ended, playoffs included — the same finish the card's subtitle names.
+      const finish = team.finalRank ?? team.standingsRank;
       v.rows = [
         {
           label: "Record",
@@ -126,8 +128,8 @@ export function buildView({ card, layout, tone, ghost, team, facts }: BuildViewI
         },
         {
           label: "Finish",
-          value: `${ordinal(team.standingsRank)} of ${facts.league.totalTeams}`,
-          accent: a(team.standingsRank <= 3 ? "pos" : "neg"),
+          value: `${ordinal(finish)} of ${facts.league.totalTeams}`,
+          accent: a(finish <= 3 ? "pos" : "neg"),
         },
       ];
       break;
