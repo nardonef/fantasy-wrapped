@@ -6,8 +6,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { PendingStoryOverlay } from "@/components/PendingStoryOverlay";
+import {
+  groupYahooLeagues,
+  type YahooLeagueOption as League,
+  type YahooLeagueGroup,
+} from "@/lib/yahoo-league-groups";
 
-type League = { leagueKey: string; name: string; season: number; teams: number };
 type SyncedTeam = {
   rosterId: string;
   displayName: string;
@@ -24,7 +28,7 @@ type Synced = {
 
 type Phase =
   | { step: "loading" }
-  | { step: "leagues"; leagues: League[]; guid: string }
+  | { step: "leagues"; groups: YahooLeagueGroup[]; guid: string }
   | { step: "syncing"; leagueName: string }
   | { step: "teams"; synced: Synced }
   | { step: "error"; message: string };
@@ -50,7 +54,7 @@ export function YahooConnectFlow() {
           });
           return;
         }
-        setPhase({ step: "leagues", leagues: data.leagues, guid: data.guid });
+        setPhase({ step: "leagues", groups: groupYahooLeagues(data.leagues), guid: data.guid });
       })
       .catch((err) => {
         if (!cancelled) {
@@ -108,34 +112,47 @@ export function YahooConnectFlow() {
             transition={{ duration: 0.3, ease: EASE }}
           >
             <p className="label text-chalk-faint">Pick your league</p>
-            <ul className={LIST}>
-              {phase.leagues.map((league, i) => (
-                <motion.li
-                  key={league.leagueKey}
+            {phase.groups.map((group, g) => (
+              <section key={group.leagues[0].leagueKey} aria-label={group.title} className="mt-8">
+                <motion.h2
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.05, duration: 0.4, ease: EASE }}
+                  transition={{ delay: g * 0.05, duration: 0.4, ease: EASE }}
+                  className="display truncate text-2xl"
                 >
-                  <button
-                    type="button"
-                    onClick={() => syncLeague(league, phase.guid)}
-                    className="group flex w-full items-center justify-between gap-4 py-4 text-left"
-                  >
-                    <span className="min-w-0">
-                      <span className="display block truncate text-xl group-hover:text-flag">
-                        {league.name}
-                      </span>
-                      <span className="label mt-1.5 block text-chalk-faint">
-                        {league.teams} teams · {league.season}
-                      </span>
-                    </span>
-                    <span className="display shrink-0 text-xl text-chalk-faint group-hover:text-flag">
-                      →
-                    </span>
-                  </button>
-                </motion.li>
-              ))}
-            </ul>
+                  {group.title}
+                </motion.h2>
+                <ul className={LIST}>
+                  {group.leagues.map((league, i) => (
+                    <motion.li
+                      key={league.leagueKey}
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: (g + i) * 0.05, duration: 0.4, ease: EASE }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => syncLeague(league, phase.guid)}
+                        className="group flex w-full items-center justify-between gap-4 py-4 text-left"
+                      >
+                        <span className="min-w-0">
+                          <span className="display block text-xl group-hover:text-flag">
+                            {league.season}
+                          </span>
+                          <span className="label mt-1.5 block truncate text-chalk-faint">
+                            {league.teams} teams
+                            {league.name !== group.title && ` · ${league.name}`}
+                          </span>
+                        </span>
+                        <span className="display shrink-0 text-xl text-chalk-faint group-hover:text-flag">
+                          →
+                        </span>
+                      </button>
+                    </motion.li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </motion.div>
         )}
 

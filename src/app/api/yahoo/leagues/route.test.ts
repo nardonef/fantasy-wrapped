@@ -29,6 +29,7 @@ const RAW_DISCOVERY_RESPONSE = {
                           { name: "My League" },
                           { season: "2025" },
                           { num_teams: 10 },
+                          { renew: "414_9" },
                         ],
                       },
                       count: 1,
@@ -75,7 +76,13 @@ describe("GET /api/yahoo/leagues", () => {
     expect(response.status).toBe(200);
     expect(data.guid).toBe("GUID-1");
     expect(data.leagues).toEqual([
-      { leagueKey: "423.l.1", name: "My League", season: 2025, teams: 10 },
+      {
+        leagueKey: "423.l.1",
+        name: "My League",
+        season: 2025,
+        teams: 10,
+        previousLeagueKey: "414.l.9",
+      },
     ]);
   });
 });
