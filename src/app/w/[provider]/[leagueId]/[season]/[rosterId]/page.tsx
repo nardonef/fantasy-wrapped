@@ -4,6 +4,7 @@ import { buildStoryCards } from "@/components/story/model";
 import { StoryPlayer } from "@/components/story/StoryPlayer";
 import type { Provider } from "@/db/schema";
 import { captureServerEvent, wrappedDistinctId } from "@/lib/posthog-server";
+import { isSyncedProvider } from "@/lib/synced-provider";
 import { loadSeasonFacts } from "@/sync/load";
 import { getWrapped } from "@/sync/wrapped";
 
@@ -18,7 +19,7 @@ type Params = {
 
 function parseParams(params: Params) {
   const season = Number.parseInt(params.season, 10);
-  if (params.provider !== "sleeper" || Number.isNaN(season)) return null;
+  if (!isSyncedProvider(params.provider) || Number.isNaN(season)) return null;
   return {
     provider: params.provider as Provider,
     leagueId: params.leagueId,
