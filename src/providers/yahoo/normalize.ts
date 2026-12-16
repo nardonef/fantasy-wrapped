@@ -85,6 +85,14 @@ function barePlayerId(playerKey: string): string {
 
 /** Yahoo types a pickup as "add", "drop" or "add/drop" whether it cleared waivers or
  * not; only the added player's `source_type` ("waivers" vs "freeagents") says which. */
+/** Yahoo transactions carry a timestamp but no week. Match Sleeper's `leg`: a move made
+ * after week w-1 ended and before week w ends belongs to week w (preseason moves to week 1,
+ * anything after the last scored week to that week). 0 if no week has an end date. */
+function transactionWeek(atMs: number, weekCutoffs: [number, number][]): number {
+  const match = weekCutoffs.find(([, endsAt]) => atMs <= endsAt);
+  return match?.[0] ?? weekCutoffs.at(-1)?.[0] ?? 0;
+}
+
 function normalizeTransactionType(tx: YahooTransaction): TransactionType {
   if (tx.type === "trade" || tx.type === "waiver") return tx.type;
   if (tx.type === "add" || tx.type === "drop" || tx.type === "add/drop") {
@@ -134,6 +142,7 @@ export function normalizeYahooLeague(payloads: YahooLeaguePayloads): NormalizedL
   const playerWeeks: NormalizedPlayerWeek[] = [];
   const referencedPlayerIds = new Set<string>();
 
+  const weekCutoffs: [week: number, endsAtMs: number][] = [];
   const weekNumbers = Object.keys(payloads.scoreboardByWeek)
     .map(Number)
     .sort((a, b) => a - b);
@@ -143,6 +152,9 @@ export function normalizeYahooLeague(payloads: YahooLeaguePayloads): NormalizedL
       fantasy_content?: { league?: { scoreboard?: unknown } };
     };
     const scoreboard = yahooScoreboardSchema.parse(cleaned.fantasy_content?.league?.scoreboard);
+    const weekEnd = (scoreboard.matchups as YahooScoreboardMatchup[])[0]?.week_end;
+    // End of the week's last day (a Monday, Eastern; the fixed -05:00 is at most an hour off).
+    if (weekEnd) weekCutoffs.push([week, Date.parse(`${weekEnd}T23:59:59-05:00`)]);
     for (const matchup of scoreboard.matchups as YahooScoreboardMatchup[]) {
       // teamA must be the lower providerRosterId (see NormalizedMatchup's doc
       // comment and the unique index in db/schema.ts) — Yahoo's own team order
@@ -186,24 +198,22 @@ export function normalizeYahooLeague(payloads: YahooLeaguePayloads): NormalizedL
   }
 
   const players: NormalizedPlayer[] = [];
-  {
-    const seen = new Set<string>();
-    for (const [, rawRoster] of Object.entries(payloads.rosterByTeamWeek)) {
-      const cleaned = cleanYahoo(rawRoster) as { fantasy_content?: { team?: unknown } };
-      const parsed = yahooRosterSchema.parse({
-        roster: (cleaned.fantasy_content?.team as { roster?: unknown })?.roster,
+  const seen = new Set<string>();
+  for (const [, rawRoster] of Object.entries(payloads.rosterByTeamWeek)) {
+    const cleaned = cleanYahoo(rawRoster) as { fantasy_content?: { team?: unknown } };
+    const parsed = yahooRosterSchema.parse({
+      roster: (cleaned.fantasy_content?.team as { roster?: unknown })?.roster,
+    });
+    for (const player of parsed.roster.players ?? []) {
+      const id = String(player.player_id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      players.push({
+        providerPlayerId: id,
+        name: player.name.full,
+        position: player.display_position ?? null,
+        nflTeam: player.editorial_team_abbr ?? null,
       });
-      for (const player of parsed.roster.players ?? []) {
-        const id = String(player.player_id);
-        if (seen.has(id)) continue;
-        seen.add(id);
-        players.push({
-          providerPlayerId: id,
-          name: player.name.full,
-          position: player.display_position ?? null,
-          nflTeam: player.editorial_team_abbr ?? null,
-        });
-      }
     }
   }
 
@@ -241,12 +251,7 @@ export function normalizeYahooLeague(payloads: YahooLeaguePayloads): NormalizedL
       }
       return {
         providerTxId: tx.transaction_key,
-        // Yahoo's transaction resource carries a timestamp but no week
-        // number, and no task in this plan fetches NFL week-date
-        // boundaries to derive one — known limitation, documented in
-        // STATUS.md's "Known limitations" (Task 14). Revisit if/when
-        // week-accurate transaction attribution is needed for Yahoo.
-        week: 0,
+        week: tx.timestamp != null ? transactionWeek(toInt(tx.timestamp) * 1000, weekCutoffs) : 0,
         type: normalizeTransactionType(tx),
         rosterIds: [...new Set([...Object.keys(adds), ...Object.keys(drops)])],
         assets,
@@ -271,6 +276,22 @@ export function normalizeYahooLeague(payloads: YahooLeaguePayloads): NormalizedL
       amount: pick.cost != null ? toInt(pick.cost) : null,
     };
   });
+
+  // A player drafted or picked up but never on a weekly roster (dropped before
+  // week 1, say) only appears in transactions, which carry the same name fields.
+  for (const tx of rawTransactions) {
+    for (const p of tx.players ?? []) {
+      const id = barePlayerId(p.player_key);
+      if (seen.has(id) || !p.name) continue;
+      seen.add(id);
+      players.push({
+        providerPlayerId: id,
+        name: p.name.full,
+        position: p.display_position ?? null,
+        nflTeam: p.editorial_team_abbr ?? null,
+      });
+    }
+  }
 
   return {
     league: {

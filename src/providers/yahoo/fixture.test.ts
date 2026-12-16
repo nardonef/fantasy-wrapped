@@ -47,9 +47,30 @@ describe("Yahoo adapter on a recorded real league", () => {
     expect(counts).toEqual({ waiver: 140, free_agent: 226, trade: 10, commissioner: 1 });
   });
 
+  it("places each transaction in the week it happened", () => {
+    expect(bundle.transactions.every((tx) => tx.week >= 1 && tx.week <= 17)).toBe(true);
+    // Waiver claim processed Wed 2025-09-17, during week 3 (Sep 16-22).
+    expect(
+      bundle.transactions.find((tx) => tx.providerTxId === "461.l.543958.tr.48"),
+    ).toMatchObject({ type: "waiver", week: 3 });
+  });
+
   it("finds the signed-in user's team even though Yahoo hides every guid", () => {
     expect(bundle.teams.every((t) => t.providerUserId === null)).toBe(true);
     expect(findOwnedRosterId(bundle.teams)).toBe("9");
+  });
+
+  it("has a player record for every player id the bundle references", () => {
+    const known = new Set(bundle.players.map((p) => p.providerPlayerId));
+    const referenced = [
+      ...bundle.playerWeeks.map((p) => p.providerPlayerId),
+      ...bundle.draftPicks.flatMap((p) => (p.providerPlayerId ? [p.providerPlayerId] : [])),
+      ...bundle.transactions.flatMap((tx) => [
+        ...Object.values(tx.assets.adds ?? {}).flat(),
+        ...Object.values(tx.assets.drops ?? {}).flat(),
+      ]),
+    ];
+    expect(referenced.filter((id) => !known.has(id))).toEqual([]);
   });
 
   it("reads the draft", () => {

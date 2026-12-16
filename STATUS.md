@@ -61,22 +61,10 @@ including for the repo owner — verified live, not just configured.
 
 ## Blocked on Frank
 
-- [ ] **Yahoo Fantasy Sports API access application** (external, Yahoo-side
-      review) — the OAuth flow, adapter, and UI are all built and correct
-      (verified live: login, consent, and token exchange all work, and the
-      consent screen correctly names Fantasy Sports read access), but
-      Yahoo's API itself rejects every call with `"This application is not
-      authorized to perform this action."` Yahoo has moved Fantasy Sports
-      API access behind a separate application/approval process
-      (https://sports.yahoo.com/developer/access/) — the old
-      developer.yahoo.com console's "Fantasy Sports - Read" checkbox no
-      longer grants real access under current enforcement, even on an app
-      that has it checked. Needs an application submitted and approved; the
-      landing page shows Yahoo as a selectable tab (equal billing with
-      Sleeper, per the provider-selection redesign) but its "Continue with
-      Yahoo" CTA stays disabled with a "coming soon" state — inert, so it
-      can't reach the 403 — until this comes back approved. The old direct
-      link's e2e test stays skipped for the same reason.
+- [ ] **Enable the "Continue with Yahoo" CTA.** Yahoo approved API access on
+      2026-12-15 and a real league (Blake's Shoes 2025) now syncs end to end
+      (see `fixtures/yahoo/461.l.543958`). The CTA is still disabled ("coming
+      soon") and the old direct link's e2e test is still skipped.
 - [ ] ESPN credentials/cookie auth → ESPN adapter (after Yahoo)
 
 ## Not started / deferred
@@ -113,8 +101,3 @@ including for the repo owner — verified live, not just configured.
 - Vercel Deployment Protection was confirmed off for Production; Preview
   environment status wasn't re-checked after the toggle — verify before
   sharing preview links with anyone.
-- Yahoo transactions all record `week: 0` (`src/providers/yahoo/normalize.ts`) —
-  Yahoo's transaction resource carries a timestamp but no week number, and
-  syncing one doesn't fetch NFL week-date boundaries to derive one. Waiver/pickup-value
-  insights for Yahoo leagues may show inflated "points since pickup" until this
-  is revisited with real week-boundary data.
