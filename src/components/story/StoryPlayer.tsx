@@ -18,6 +18,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import posthog from "posthog-js";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isClaimedStory } from "@/lib/claimed-stories";
 import { fitScale } from "./fit";
 import type { CardView, StoryCard, Tone } from "./model";
 
@@ -658,6 +659,17 @@ export function StoryPlayer({
   const prevIndex = useRef(0);
   const completed = useRef(false);
   const navMethod = useRef<"sequential" | "jump">("sequential");
+  // Owner = this device picked this team in the connect flow. Everyone else
+  // (the group-chat link) is a visitor: same roast, framed as someone else's,
+  // ending in an invitation to make their own. Unknown until mounted.
+  const [isOwner, setIsOwner] = useState(false);
+  useEffect(() => {
+    try {
+      setIsOwner(isClaimedStory(window.location.pathname));
+    } catch {
+      // Storage blocked (private mode, disabled cookies): treat as a visitor.
+    }
+  }, []);
 
   const advance = useCallback(() => {
     navMethod.current = "sequential";
@@ -823,7 +835,7 @@ export function StoryPlayer({
             data-testid="story-subject"
             className={`max-w-[45%] shrink-0 truncate text-[13px] font-medium ${dim(tone)}`}
           >
-            {managerName}
+            {isOwner ? managerName : `${managerName}'s season`}
           </span>
           <span className={`label min-w-0 truncate ${faint(tone)}`}>
             {leagueName} · {season}
@@ -879,15 +891,26 @@ export function StoryPlayer({
                   transition={{ delay: 0.5, duration: 0.6, ease: EASE }}
                   className="relative z-20 mt-7 flex flex-wrap items-center gap-x-5 gap-y-3"
                 >
-                  <button
-                    type="button"
-                    onClick={share}
-                    className={`label min-h-11 px-6 py-3.5 ${
-                      light ? "bg-paper-ink text-paper" : "bg-chalk text-field"
-                    }`}
-                  >
-                    Send it to the chat
-                  </button>
+                  {isOwner ? (
+                    <button
+                      type="button"
+                      onClick={share}
+                      className={`label min-h-11 px-6 py-3.5 ${
+                        light ? "bg-paper-ink text-paper" : "bg-chalk text-field"
+                      }`}
+                    >
+                      Send it to the chat
+                    </button>
+                  ) : (
+                    <a
+                      href="/"
+                      className={`label inline-flex min-h-11 items-center px-6 py-3.5 ${
+                        light ? "bg-paper-ink text-paper" : "bg-chalk text-field"
+                      }`}
+                    >
+                      Now do yours
+                    </a>
+                  )}
                   <a
                     href={leagueHref}
                     onClick={trackBallotClick}
@@ -895,9 +918,15 @@ export function StoryPlayer({
                   >
                     the ballot →
                   </a>
-                  <a href="/" className={`label underline underline-offset-4 ${dim(tone)}`}>
-                    Make yours →
-                  </a>
+                  {!isOwner && (
+                    <button
+                      type="button"
+                      onClick={share}
+                      className={`label underline underline-offset-4 ${dim(tone)}`}
+                    >
+                      Send it to the chat
+                    </button>
+                  )}
                 </motion.div>
               )}
             </div>

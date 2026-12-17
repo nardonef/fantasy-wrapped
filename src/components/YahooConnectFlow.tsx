@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { PendingStoryOverlay } from "@/components/PendingStoryOverlay";
+import { claimStory } from "@/lib/claimed-stories";
 import {
   groupYahooLeagues,
   type YahooLeagueOption as League,
@@ -80,7 +81,9 @@ export function YahooConnectFlow() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Sync failed");
       if (data.yourRosterId) {
-        router.push(`/w/yahoo/${data.leagueId}/${data.season}/${data.yourRosterId}`);
+        const story = `/w/yahoo/${data.leagueId}/${data.season}/${data.yourRosterId}`;
+        claimStory(story);
+        router.push(story);
         return;
       }
       setPhase({ step: "teams", synced: data });
@@ -189,6 +192,11 @@ export function YahooConnectFlow() {
                 >
                   <Link
                     href={`/w/yahoo/${phase.synced.leagueId}/${phase.synced.season}/${team.rosterId}`}
+                    onClick={() =>
+                      claimStory(
+                        `/w/yahoo/${phase.synced.leagueId}/${phase.synced.season}/${team.rosterId}`,
+                      )
+                    }
                     className="group flex w-full items-baseline justify-between gap-4 py-3.5"
                   >
                     <span className="min-w-0">
