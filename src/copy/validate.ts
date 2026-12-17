@@ -19,6 +19,8 @@ export const OPTIONAL_FACT_KEYS: ReadonlySet<string> = new Set([
   "seasonAverage",
   "startedWeeks",
   "standingsRank",
+  "recordIfFlipped",
+  "aboveAverage",
 ]);
 
 /** Numbers the copy must reproduce. 0/1 are usually flags or trivia; skip. */
@@ -108,11 +110,39 @@ function containsNumber(text: string, num: string): boolean {
   );
 }
 
+/**
+ * Numbers written as digits in free text. A number glued to letters is part of
+ * a name ("2KSports", "bgomez626") and skipped; an ordinal suffix ("7th") or a
+ * percent sign still counts. Records and ranges ("4-10", "9–14") yield each side.
+ */
+function digitNumbers(text: string): string[] {
+  return [
+    ...text.matchAll(/(?<![\p{L}\d.])\d+(?:\.\d+)?(?=st\b|nd\b|rd\b|th\b|(?![\p{L}\d]))/gu),
+  ].map((m) => m[0]);
+}
+
+/** Every number the card's facts carry, as the copy may legitimately write it. */
+function knownNumbers(facts: WrappedCard["facts"]): Set<string> {
+  const known = new Set<string>(["0", "1"]);
+  const visit = (value: unknown) => {
+    if (typeof value === "number" && Number.isFinite(value)) known.add(String(value));
+    else if (typeof value === "string") for (const n of digitNumbers(value)) known.add(n);
+    else if (Array.isArray(value)) value.forEach(visit);
+    else if (value && typeof value === "object") Object.values(value).forEach(visit);
+  };
+  visit(facts);
+  return known;
+}
+
 export function validateCardCopy(
   card: WrappedCard,
   copy: { title: string; body: string },
-): { valid: boolean; missing: string[] } {
+): { valid: boolean; missing: string[]; unknown: string[] } {
   const text = `${copy.title} ${copy.body}`;
   const missing = requiredNumbers(card.facts).filter((num) => !containsNumber(text, num));
-  return { valid: missing.length === 0, missing };
+  // The LLM may write the sentence, never the stats: a number the facts don't
+  // carry ("only 5 wasted more", "you beat 98 of them" out of 88) is invented.
+  const known = knownNumbers(card.facts);
+  const unknown = [...new Set(digitNumbers(text).filter((n) => !known.has(n)))];
+  return { valid: missing.length === 0 && unknown.length === 0, missing, unknown };
 }

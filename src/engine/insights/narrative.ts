@@ -26,6 +26,9 @@ export const narrativeInsights: InsightModule[] = [
           score: round1(high.score),
           leagueSeasonHigh: leagueHigh,
           seasonAverage: round1(t.avgScore),
+          // The gap between the two numbers the card shows, so copy that
+          // states it is checked rather than trusted.
+          aboveAverage: round1(round1(high.score) - round1(t.avgScore)),
         },
       };
     },
@@ -189,6 +192,7 @@ export const narrativeInsights: InsightModule[] = [
             finish: "runner-up",
             finalMargin: final?.margin != null ? round1(Math.abs(final.margin)) : null,
             champion: champ?.displayName ?? null,
+            record: formatRecord(t.record),
           },
         };
       }

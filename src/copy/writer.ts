@@ -99,7 +99,7 @@ export function buildPrompt(script: CardScript, feedback?: string): string {
     '- Write numbers as digits. A whole number from 2 to 20 may be spelled out instead ("third in points", "two losses"); anything with a decimal or above 20 must be digits.',
     '- season-summary: `finish` and `finalRank` are where the season ended, playoffs included. `standingsRank` is the regular-season standings position and can differ from the finish; it\'s optional, so don\'t present the two as contradicting each other. Never call the season "last place" or "dead last" unless `finalRank` equals `leagueSize`. `pointsForRank` is the rank by total points scored.',
     '- playoff-story: `standingsRank` is the regular-season position. When `finalRank` is present it differs from it (a consolation bracket moved the team), so say "last in the regular season", never plain "last", and don\'t call `finalRank` last.',
-    "- global-* cards: `percentile` is the share of tracked team-seasons this team beats (or trails, when direction is wince); `poolSize` is how many team-seasons were tracked.",
+    '- global-* cards: `percentile` is the share of tracked team-seasons this team beats (or trails, when direction is wince); `poolSize` is how many team-seasons were tracked. Write the percentile as a percent ("beats 98% of"), never as a count ("beat 98 of them"), and never derive another count from the two.',
     "",
     cardsJson,
     "",
@@ -209,9 +209,14 @@ export async function writeCopy(
         failures.push(`missing copy for ${card.insightId}`);
         continue;
       }
-      const { valid, missing } = validateCardCopy(card, copy);
-      if (!valid) {
+      const { missing, unknown } = validateCardCopy(card, copy);
+      if (missing.length > 0) {
         failures.push(`${card.insightId} is missing the exact numbers: ${missing.join(", ")}`);
+      }
+      if (unknown.length > 0) {
+        failures.push(
+          `${card.insightId} uses numbers that are not in its facts: ${unknown.join(", ")}`,
+        );
       }
     }
 
