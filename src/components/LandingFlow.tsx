@@ -134,7 +134,7 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
   }
 
   return (
-    <div data-testid="landing-form" className="mt-[44px] w-full max-w-[460px] text-left">
+    <div data-testid="landing-form" className="mt-10 w-full">
       {/*
        * initial={false}: the first step renders at rest, not at opacity 0
        * waiting for hydration, so the form is there in the server HTML on a
@@ -148,20 +148,17 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
             transition={{ duration: 0.3, ease: EASE }}
-            className="flex w-full flex-col items-stretch gap-5"
+            className="flex w-full flex-col items-stretch gap-6"
           >
-            <div className="flex flex-col gap-2.5">
-              <span
-                id="provider-label"
-                className="font-mono text-[11px] leading-none font-medium tracking-[0.16em] text-[#6d6d7c] uppercase"
-              >
+            <div className="flex flex-col gap-2">
+              <span id="provider-label" className="label text-chalk-faint">
                 Where do you play?
               </span>
               <div
                 role="tablist"
                 aria-labelledby="provider-label"
                 onKeyDown={handleTabKeyDown}
-                className="flex gap-1 rounded-[11px] border border-[#22222e] bg-[#101018] p-1"
+                className="flex gap-1 rounded-[12px] border border-chalk/10 bg-field p-1"
               >
                 <button
                   ref={sleeperTabRef}
@@ -172,13 +169,12 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                   aria-controls="provider-panel-sleeper"
                   tabIndex={provider === "sleeper" ? 0 : -1}
                   onClick={() => setProvider("sleeper")}
-                  className={`flex h-12 flex-1 items-center justify-center gap-2.5 rounded-[8px] font-display text-[15px] font-semibold transition-all duration-150 ease-out ${
+                  className={`flex h-10 flex-1 items-center justify-center rounded-[8px] border text-[15px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flag ${
                     provider === "sleeper"
-                      ? "border border-[#5b7cf666] bg-[#1c1f33] text-[#f4f4f7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                      : "border border-transparent text-[#75758a]"
+                      ? "border-chalk/12 bg-field-raised-2 text-chalk shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]"
+                      : "border-transparent text-chalk-faint hover:text-chalk-dim"
                   }`}
                 >
-                  <span className="size-5 shrink-0 rounded-[6px] bg-[#5b7cf6]" aria-hidden />
                   Sleeper
                 </button>
                 <button
@@ -190,13 +186,12 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                   aria-controls="provider-panel-yahoo"
                   tabIndex={provider === "yahoo" ? 0 : -1}
                   onClick={() => setProvider("yahoo")}
-                  className={`flex h-12 flex-1 items-center justify-center gap-2.5 rounded-[8px] font-display text-[15px] font-semibold transition-all duration-150 ease-out ${
+                  className={`flex h-10 flex-1 items-center justify-center rounded-[8px] border text-[15px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flag ${
                     provider === "yahoo"
-                      ? "border border-[#7b3fe466] bg-[#1c1f33] text-[#f4f4f7] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                      : "border border-transparent text-[#75758a]"
+                      ? "border-chalk/12 bg-field-raised-2 text-chalk shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]"
+                      : "border-transparent text-chalk-faint hover:text-chalk-dim"
                   }`}
                 >
-                  <span className="size-5 shrink-0 rounded-[6px] bg-[#7b3fe4]" aria-hidden />
                   Yahoo
                 </button>
               </div>
@@ -216,14 +211,11 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                   transition={{ duration: 0.12 }}
                   className="flex flex-col gap-4"
                 >
-                  <div className="flex flex-col gap-2.5">
-                    <label
-                      htmlFor="username"
-                      className="font-mono text-[11px] leading-none font-medium tracking-[0.16em] text-[#6d6d7c] uppercase"
-                    >
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="username" className="label text-chalk-faint">
                       Sleeper username
                     </label>
-                    <div className="flex h-[58px]">
+                    <div className="flex h-12">
                       <input
                         id="username"
                         value={username}
@@ -234,34 +226,32 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                         autoCorrect="off"
                         spellCheck={false}
                         disabled={busy}
-                        className={`min-w-0 flex-1 rounded-l-[9px] border border-r-0 bg-[#0e0e16] px-[18px] font-mono text-[15px] text-[#f4f4f7] outline-none transition-colors duration-150 ease-out placeholder:text-[#4a4a58] disabled:opacity-60 ${
-                          error ? "border-[#ff4a31]" : "border-[#262633] focus:border-[#5b7cf6]"
+                        className={`min-w-0 flex-1 rounded-l-[10px] border border-r-0 bg-field px-4 font-mono text-[15px] text-chalk outline-none transition-colors duration-150 ease-out placeholder:text-chalk-muted disabled:opacity-60 ${
+                          error ? "border-card-red" : "border-chalk/12 focus:border-flag"
                         }`}
                       />
                       <button
                         type="submit"
                         disabled={busy}
-                        className="flex w-[108px] shrink-0 items-center justify-center rounded-r-[9px] bg-[#5b7cf6] font-mono text-[12px] font-medium tracking-[0.18em] text-[#0b0b12] transition-colors duration-150 ease-out hover:bg-[#7089f8] disabled:cursor-not-allowed disabled:opacity-70"
+                        className="flex w-24 shrink-0 items-center justify-center rounded-r-[10px] bg-flag text-[15px] font-medium text-field transition-colors duration-150 ease-out hover:bg-flag/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flag disabled:cursor-not-allowed disabled:opacity-70"
                       >
-                        {busy ? "…" : "GO"}
+                        {busy ? "…" : "Go"}
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3.5">
-                    <span className="font-mono text-[11px] leading-none font-medium tracking-[0.16em] text-[#6d6d7c] uppercase">
-                      Season
-                    </span>
+                  <div className="flex items-center gap-4">
+                    <span className="label text-chalk-faint">Season</span>
                     <div role="radiogroup" aria-label="Season" className="flex flex-wrap gap-2">
                       {seasons.map((s) => {
                         const selected = s === season;
                         return (
                           <label
                             key={s}
-                            className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-[7px] border px-[13px] pt-[2px] font-mono text-[13px] leading-none transition-colors duration-150 ease-out [@media(pointer:coarse)]:h-11 ${
+                            className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-[8px] border px-3 font-mono text-[13px] leading-none tabular-nums transition-colors duration-150 ease-out has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-flag [@media(pointer:coarse)]:h-11 ${
                               selected
-                                ? "border-[#5b7cf6] bg-[#1c1f33] text-[#f4f4f7]"
-                                : "border-[#262633] text-[#75758a]"
+                                ? "border-flag bg-field-raised text-chalk"
+                                : "border-chalk/12 text-chalk-faint hover:text-chalk-dim"
                             }`}
                           >
                             <input
@@ -281,7 +271,7 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
 
                   <p
                     role={error ? "alert" : undefined}
-                    className={`m-0 text-[13px] leading-[1.5] ${error ? "text-[#ff4a31]" : "text-[#5d5d6b]"}`}
+                    className={`m-0 text-[13px] leading-[1.5] ${error ? "text-card-red" : "text-chalk-faint"}`}
                   >
                     {error ??
                       "Public leagues only. Username is all we need, we never ask for a password."}
@@ -301,14 +291,12 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                   transition={{ duration: 0.12 }}
                   className="flex flex-col gap-4"
                 >
-                  <div className="flex flex-col gap-2.5">
-                    <span className="font-mono text-[11px] leading-none font-medium tracking-[0.16em] text-[#6d6d7c] uppercase">
-                      Yahoo fantasy account
-                    </span>
+                  <div className="flex flex-col gap-2">
+                    <span className="label text-chalk-faint">Yahoo fantasy account</span>
                     {/* A plain link: the start route is a GET that redirects to Yahoo's consent screen. */}
                     <a
                       href="/api/auth/yahoo/start"
-                      className="flex h-[58px] items-center justify-center rounded-[9px] bg-[#7b3fe4] font-display text-[16px] font-semibold text-white transition-opacity duration-150 ease-out hover:opacity-90"
+                      className="flex h-12 items-center justify-center rounded-[10px] bg-flag text-[15px] font-medium text-field transition-colors duration-150 ease-out hover:bg-flag/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flag"
                     >
                       Continue with Yahoo
                     </a>
@@ -316,7 +304,7 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
 
                   <p
                     role={yahooError ? "alert" : undefined}
-                    className={`m-0 text-[13px] leading-[1.5] ${yahooError ? "text-[#ff4a31]" : "text-[#5d5d6b]"}`}
+                    className={`m-0 text-[13px] leading-[1.5] ${yahooError ? "text-card-red" : "text-chalk-faint"}`}
                   >
                     {yahooError ??
                       "Sign in with Yahoo, then pick a league from any season. We only read league data."}

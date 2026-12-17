@@ -213,7 +213,7 @@ export function YahooConnectFlow() {
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="mt-5 border-l-2 border-card-red bg-field-raised px-4 py-3 text-[14px] leading-[1.5] text-card-red"
+          className="mt-5 border border-card-red/30 bg-field-raised px-4 py-3 text-[14px] leading-[1.5] text-card-red"
           role="alert"
         >
           {phase.message}

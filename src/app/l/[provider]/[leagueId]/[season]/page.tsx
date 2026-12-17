@@ -119,10 +119,10 @@ export default async function LeaguePage({ params }: { params: Promise<Params> }
                   linkType="team"
                   className="group flex items-baseline justify-between gap-4 py-4"
                 >
-                  <span className="label shrink-0 text-chalk-faint group-hover:text-flag">
+                  <span className="display min-w-0 truncate text-lg group-hover:text-flag">
                     {team.displayName}
                   </span>
-                  <span className="display truncate text-right text-lg group-hover:text-flag">
+                  <span className="shrink-0 text-right text-[14px] text-chalk-dim group-hover:text-flag">
                     {archetypes.get(team.rosterId)?.name}
                   </span>
                   <PendingStoryOverlay />

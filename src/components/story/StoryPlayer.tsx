@@ -47,7 +47,7 @@ function Kicker({ text, accent }: { text: string; accent: string }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: EASE }}
-      className={`label tracking-[0.26em] ${accent}`}
+      className={`label ${accent}`}
     >
       {text}
     </motion.p>
@@ -79,7 +79,7 @@ function Body({
   tone: Tone;
   /** The person layout sets its body a step larger. */
   large?: boolean;
-  /** Ledger cards float their copy in a raised panel with an accent edge. */
+  /** Ledger cards float their copy in a raised, hairline-ruled panel. */
   callout?: boolean;
 }) {
   if (!text) return null;
@@ -91,7 +91,7 @@ function Body({
       transition={{ delay: 0.3, duration: 0.6, ease: EASE }}
       className={
         callout
-          ? `border-l-2 border-flag bg-field-raised px-5 py-4 text-[15px] leading-[1.55] text-pretty ${
+          ? `border border-chalk/10 bg-field-raised px-5 py-4 text-[15px] leading-[1.55] text-pretty ${
               tone === "light" ? "text-paper-ink" : "text-chalk"
             }`
           : `max-w-[38ch] text-pretty ${size} ${dim(tone)}`
@@ -858,7 +858,7 @@ export function StoryPlayer({
               data-testid="chapter-link"
               aria-current={i === index ? "true" : undefined}
               onClick={() => goTo(i)}
-              className={`py-0.5 text-left font-mono text-[11px] font-medium tracking-[0.12em] uppercase transition-colors ${
+              className={`py-0.5 text-left font-mono text-[11px] font-medium tracking-[0.08em] uppercase transition-colors ${
                 i === index ? "text-flag" : "text-chalk-faint hover:text-chalk-dim"
               }`}
             >
