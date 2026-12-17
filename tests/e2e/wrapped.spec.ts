@@ -122,6 +122,31 @@ test("wrapped story plays through to the archetype finale", async ({ page }) => 
   await expect(player).toContainText("10 / 11");
 });
 
+test("the story says whose it is, and the finale invites a new one", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  const player = page.getByTestId("story-player");
+  await expect(player.getByTestId("story-subject")).toHaveText("Manager 5");
+
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) {
+    await next.click();
+  }
+  await expect(player.getByTestId("verdict-subject")).toHaveText("Manager 5 is");
+  const makeYours = page.getByRole("link", { name: /make yours/i });
+  await expect(makeYours).toHaveAttribute("href", "/");
+  await makeYours.click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByLabel("Sleeper username")).toBeVisible();
+});
+
+test("an unknown page is branded and leads back to making one", async ({ page }) => {
+  const response = await page.goto("/w/sleeper/1269125082375008256/2025/99");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("No season here.");
+  await page.getByRole("link", { name: /make yours/i }).click();
+  await expect(page).toHaveURL("/");
+});
+
 test("the opener draws the season shape beside the record it produced", async ({ page }) => {
   await page.goto(WRAPPED_URL);
   const player = page.getByTestId("story-player");
@@ -294,6 +319,11 @@ test("league ballot page lists superlatives and links to wrappeds", async ({ pag
   await expect(page.getByText("The Ring")).toBeVisible();
   // Every team gets a final verdict row.
   await expect(page.getByText("Final verdicts")).toBeVisible();
+});
+
+test("the ballot links a visitor to making their own", async ({ page }) => {
+  await page.goto("/l/sleeper/1269125082375008256/2025");
+  await expect(page.getByRole("link", { name: /make yours/i })).toHaveAttribute("href", "/");
 });
 
 test("ballot pins the title while the right column scrolls independently", async ({

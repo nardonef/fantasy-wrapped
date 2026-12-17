@@ -295,7 +295,13 @@ function PlayerChip({
 
 /* ---------- archetypes ---------- */
 
-type ArchProps = { card: StoryCard; tone: Tone; accent: string; reduce?: boolean | null };
+type ArchProps = {
+  card: StoryCard;
+  tone: Tone;
+  accent: string;
+  reduce?: boolean | null;
+  managerName: string;
+};
 type Arch = { top: React.ReactNode; bottom: React.ReactNode };
 
 /** Hero numeral plus, where it earns it, a player or a pair. */
@@ -573,11 +579,15 @@ function ledger({ card, tone, accent }: ArchProps): Arch {
 }
 
 /** The finale: the accusation, and the evidence that convicts. */
-function verdict({ card, tone, accent }: ArchProps): Arch {
+function verdict({ card, tone, accent, managerName }: ArchProps): Arch {
   return {
     top: (
       <>
         <Kicker text={card.kicker} accent={accent} />
+        {/* The finale is the screenshot: it has to say whose verdict it is. */}
+        <p data-testid="verdict-subject" className={`mt-4 text-[15px] font-medium ${dim(tone)}`}>
+          {managerName} is
+        </p>
         <Title text={card.title} big />
         <Rows rows={card.view.rows} tone={tone} variant="stacked" />
       </>
@@ -753,6 +763,7 @@ export function StoryPlayer({
     tone,
     accent,
     reduce,
+    managerName,
   });
 
   return (
@@ -808,10 +819,13 @@ export function StoryPlayer({
         </div>
 
         <div className="absolute inset-x-0 top-0 z-20 flex items-baseline gap-3 px-7 pt-8">
-          <span aria-hidden className={`label ${faint(tone)}`}>
-            ←
+          <span
+            data-testid="story-subject"
+            className={`max-w-[45%] shrink-0 truncate text-[13px] font-medium ${dim(tone)}`}
+          >
+            {managerName}
           </span>
-          <span className={`label truncate ${faint(tone)}`}>
+          <span className={`label min-w-0 truncate ${faint(tone)}`}>
             {leagueName} · {season}
           </span>
           <span className={`label ml-auto shrink-0 ${faint(tone)}`}>
@@ -863,7 +877,7 @@ export function StoryPlayer({
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.5, duration: 0.6, ease: EASE }}
-                  className="relative z-20 mt-7 flex items-center gap-5"
+                  className="relative z-20 mt-7 flex flex-wrap items-center gap-x-5 gap-y-3"
                 >
                   <button
                     type="button"
@@ -880,6 +894,9 @@ export function StoryPlayer({
                     className={`label underline underline-offset-4 ${dim(tone)}`}
                   >
                     the ballot →
+                  </a>
+                  <a href="/" className={`label underline underline-offset-4 ${dim(tone)}`}>
+                    Make yours →
                   </a>
                 </motion.div>
               )}
