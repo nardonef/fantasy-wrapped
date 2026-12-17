@@ -53,8 +53,10 @@ describe("validateCardCopy", () => {
         .valid,
     ).toBe(true);
     expect(
-      validateCardCopy(card({ length: 4 }), { title: "Weeks 2–5: four straight losses", body: "" })
-        .valid,
+      validateCardCopy(card({ length: 4, fromWeek: 2, toWeek: 5 }), {
+        title: "Weeks 2–5: four straight losses",
+        body: "",
+      }).valid,
     ).toBe(true);
     expect(
       validateCardCopy(card({ weeklyRank: 2 }), {
@@ -62,6 +64,39 @@ describe("validateCardCopy", () => {
         body: "You scored the second-best week in the league.",
       }).valid,
     ).toBe(true);
+  });
+
+  it("rejects numbers the facts don't carry", () => {
+    // Live copy, roster 9: a percentile written as a count larger than the pool.
+    const luck = card({ percentile: 98, poolSize: 88 });
+    expect(
+      validateCardCopy(luck, {
+        title: "Luckier than 98 percent of everyone",
+        body: "88 team-seasons tracked. You beat 98 of them in schedule luck alone.",
+      }).valid,
+    ).toBe(true); // every number is in the facts; phrasing is the prompt's job
+    // Live copy, roster 5: an invented count.
+    const result = validateCardCopy(card({ percentile: 95, poolSize: 88 }), {
+      title: "Worse bench management than 95% tracked",
+      body: "Out of 88 comparable team-seasons, only 5 wasted more points on their bench than you did.",
+    });
+    expect(result).toMatchObject({ valid: false, unknown: ["5"] });
+  });
+
+  it("allows numbers inside names, ordinals of known numbers, and records from string facts", () => {
+    expect(
+      validateCardCopy(card({ record: "12-2", finalMargin: 12.6, champion: "2KSports" }), {
+        title: "One game from the title. 2KSports took it.",
+        body: "You went 12-2 and finished 2nd. You lost the final by 12.6.",
+      }).valid,
+    ).toBe(true);
+    expect(
+      validateCardCopy(card({ finalRank: 7 }), { title: "7th, somehow", body: "Week 7 too." })
+        .valid,
+    ).toBe(true);
+    expect(
+      validateCardCopy(card({ finalRank: 7 }), { title: "7th, somehow", body: "Week 9 too." }),
+    ).toMatchObject({ valid: false, unknown: ["9"] });
   });
 
   it("still rejects the wrong word, words inside other words, and words for big or decimal numbers", () => {
