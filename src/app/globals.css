@@ -28,7 +28,8 @@
 
   --color-chalk: #fafafa;
   --color-chalk-dim: #a1a1aa;
-  --color-chalk-faint: #71717a;
+  /* #71717a was 4.09:1 on field; 11px labels need 4.5:1. */
+  --color-chalk-faint: #80808a;
   --color-chalk-muted: #52525b;
   --color-chalk-faintest: #3f3f46;
 
@@ -136,9 +137,8 @@ body {
   background: rgb(10 10 11 / 0.15);
 }
 
-/* The story player animates through `motion`, which writes its timings to the
-   element's style attribute. Only !important outranks that, so honouring a
-   reduced-motion preference genuinely requires it here. */
+/* CSS animations and transitions only. motion's JS-driven animations ignore
+   this, so MotionProvider sets reducedMotion="user" for those. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -147,5 +147,18 @@ body {
     animation-duration: 0.001s !important;
     /* biome-ignore lint/complexity/noImportantStyles: see above */
     transition-duration: 0.001s !important;
+  }
+}
+
+/*
+ * A landscape phone leaves the 9:16 story about 340px tall, too short to read
+ * any card. Ask for portrait instead of shrinking the type to nothing.
+ */
+.rotate-hint {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .rotate-hint {
+    display: grid;
   }
 }

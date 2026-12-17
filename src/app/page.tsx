@@ -94,7 +94,7 @@ export default function Home() {
       </main>
 
       <footer className="flex h-14 shrink-0 items-center border-t border-chalk/8 px-6 lg:px-12">
-        <p className="label text-chalk-muted">
+        <p className="label text-chalk-faint">
           Sleeper &amp; Yahoo leagues
           <span className="px-2 text-chalk-faintest">/</span>
           ESPN coming

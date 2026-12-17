@@ -15,9 +15,10 @@
  * timings come from the design's measured values, not from taste.
  */
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import posthog from "posthog-js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { fitScale } from "./fit";
 import type { CardView, StoryCard, Tone } from "./model";
 
 type Props = {
@@ -55,9 +56,11 @@ function Kicker({ text, accent }: { text: string; accent: string }) {
 }
 
 function Title({ text, big }: { text: string; big?: boolean }) {
+  // A clip-path wipe is motion too, and MotionConfig only stops transforms.
+  const reduce = useReducedMotion();
   return (
     <motion.h2
-      initial={{ clipPath: "inset(0 0 100% 0)" }}
+      initial={reduce ? false : { clipPath: "inset(0 0 100% 0)" }}
       animate={{ clipPath: "inset(0 0 -12% 0)" }}
       transition={{ delay: 0.2, duration: 0.8, ease: EASE }}
       className={`display mt-4 whitespace-pre-line ${
@@ -79,7 +82,7 @@ function Body({
   tone: Tone;
   /** The person layout sets its body a step larger. */
   large?: boolean;
-  /** Ledger cards float their copy in a raised, hairline-ruled panel. */
+  /** Ledger cards float their copy in a raised, hairline-ruled panel, tinted per surface. */
   callout?: boolean;
 }) {
   if (!text) return null;
@@ -91,8 +94,10 @@ function Body({
       transition={{ delay: 0.3, duration: 0.6, ease: EASE }}
       className={
         callout
-          ? `border border-chalk/10 bg-field-raised px-5 py-4 text-[15px] leading-[1.55] text-pretty ${
-              tone === "light" ? "text-paper-ink" : "text-chalk"
+          ? `border px-5 py-4 text-[15px] leading-[1.55] text-pretty ${
+              tone === "light"
+                ? "border-paper-ink/12 bg-paper-ink/5 text-paper-ink"
+                : "border-chalk/10 bg-field-raised text-chalk"
             }`
           : `max-w-[38ch] text-pretty ${size} ${dim(tone)}`
       }
@@ -290,11 +295,11 @@ function PlayerChip({
 
 /* ---------- archetypes ---------- */
 
-type ArchProps = { card: StoryCard; tone: Tone; accent: string };
+type ArchProps = { card: StoryCard; tone: Tone; accent: string; reduce?: boolean | null };
 type Arch = { top: React.ReactNode; bottom: React.ReactNode };
 
 /** Hero numeral plus, where it earns it, a player or a pair. */
-function statement({ card, tone, accent }: ArchProps): Arch {
+function statement({ card, tone, accent, reduce }: ArchProps): Arch {
   const v = card.view;
   return {
     // No ghosted numeral behind the type any more: the hero below IS that
@@ -310,7 +315,7 @@ function statement({ card, tone, accent }: ArchProps): Arch {
       <>
         {v.hero && (
           <motion.div
-            initial={{ clipPath: "inset(0 0 100% 0)" }}
+            initial={reduce ? false : { clipPath: "inset(0 0 100% 0)" }}
             animate={{ clipPath: "inset(0 0 -6% 0)" }}
             transition={{ delay: 0.3, duration: 0.8, ease: EASE }}
           >
@@ -606,6 +611,40 @@ export function StoryPlayer({
 }: Props) {
   const [index, setIndex] = useState(0);
   const card = cards[index];
+  const reduce = useReducedMotion();
+  const frameRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // The frame is a fixed height with overflow hidden. Shrink a card that
+  // doesn't fit (a short phone, the finale's stacked rows) so nothing,
+  // least of all the share button, lands below the edge. `zoom` rather than
+  // a transform, so the shrunk groups also take less layout space.
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    const top = topRef.current;
+    const bottom = bottomRef.current;
+    if (!card.key || !frame || !top || !bottom) return;
+    const refit = () => {
+      top.style.zoom = "";
+      bottom.style.zoom = "";
+      const wrapper = top.parentElement;
+      if (!wrapper) return;
+      const cs = getComputedStyle(wrapper);
+      const available =
+        wrapper.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const scale = fitScale(available, top.offsetHeight + bottom.offsetHeight + 16);
+      if (scale < 1) {
+        top.style.zoom = String(scale);
+        bottom.style.zoom = String(scale);
+      }
+    };
+    refit();
+    const ro = new ResizeObserver(refit);
+    ro.observe(frame);
+    document.fonts?.ready.then(refit);
+    return () => ro.disconnect();
+  }, [card.key]);
   const prevIndex = useRef(0);
   const completed = useRef(false);
   const navMethod = useRef<"sequential" | "jump">("sequential");
@@ -709,10 +748,27 @@ export function StoryPlayer({
     : card.accent === "red"
       ? "text-card-red"
       : "text-flag";
-  const { top, bottom } = (ARCHETYPES[card.layout] ?? statement)({ card, tone, accent });
+  const { top, bottom } = (ARCHETYPES[card.layout] ?? statement)({
+    card,
+    tone,
+    accent,
+    reduce,
+  });
 
   return (
     <div className="relative grid min-h-dvh place-items-center bg-page lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-8 lg:px-8">
+      <h1 className="sr-only">
+        {managerName}'s {season} Fantasy Wrapped
+      </h1>
+      {/* Tells screen readers the card changed: arrow keys and tap zones move silently otherwise. */}
+      <p className="sr-only" aria-live="polite" data-testid="card-announcer">
+        {`Card ${index + 1} of ${cards.length}. ${card.title}`}
+      </p>
+      <div className="rotate-hint fixed inset-0 z-50 place-items-center bg-page px-10 text-center">
+        <p className="display text-2xl text-chalk">
+          Turn your phone upright. The story is built for portrait.
+        </p>
+      </div>
       <div className="hidden lg:flex lg:h-full lg:items-center lg:justify-self-end">
         <button
           type="button"
@@ -727,6 +783,7 @@ export function StoryPlayer({
         </button>
       </div>
       <div
+        ref={frameRef}
         className={`story-frame relative flex flex-col overflow-hidden transition-colors duration-500 sm:border ${
           light
             ? "bg-paper text-paper-ink sm:border-paper-ink/15"
@@ -794,10 +851,12 @@ export function StoryPlayer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="absolute inset-0 flex flex-col justify-between px-7 pt-[108px] pb-[78px]"
+            className="absolute inset-0 flex flex-col justify-between px-7 pt-[108px] pb-[78px] [@media(max-height:640px)]:pt-[84px] [@media(max-height:640px)]:pb-[64px]"
           >
-            <div className="relative">{top}</div>
-            <div className="relative">
+            <div ref={topRef} className="relative">
+              {top}
+            </div>
+            <div ref={bottomRef} className="relative">
               {bottom}
               {card.isFinale && (
                 <motion.div

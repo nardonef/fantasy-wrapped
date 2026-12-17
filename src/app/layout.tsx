@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { PageviewTracker } from "@/components/analytics/PageviewTracker";
+import { MotionProvider } from "@/components/MotionProvider";
 import "./globals.css";
 
 const geist = Geist({
@@ -32,7 +33,6 @@ export const viewport: Viewport = {
   themeColor: "#060607",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({
@@ -46,7 +46,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <PageviewTracker />
         </Suspense>
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );
