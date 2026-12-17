@@ -53,6 +53,27 @@ test("landing stays a single stacked column at every width", async ({ page }) =>
   await expect(form).toHaveCSS("border-top-width", "0px");
 });
 
+test("landing previews a finale card beside the form on desktop, after it on mobile", async ({
+  page,
+}) => {
+  const preview = page.getByRole("img", { name: /Sample Wrapped finale/ });
+  const form = page.getByTestId("landing-form");
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(preview).toBeVisible();
+  let previewBox = await preview.boundingBox();
+  let formBox = await form.boundingBox();
+  if (!previewBox || !formBox) throw new Error("no layout box");
+  expect(previewBox.x).toBeGreaterThanOrEqual(formBox.x + formBox.width);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  previewBox = await preview.boundingBox();
+  formBox = await form.boundingBox();
+  if (!previewBox || !formBox) throw new Error("no layout box");
+  expect(previewBox.y).toBeGreaterThanOrEqual(formBox.y + formBox.height);
+});
+
 test.describe("before the page's scripts load", () => {
   test.use({ javaScriptEnabled: false });
 
