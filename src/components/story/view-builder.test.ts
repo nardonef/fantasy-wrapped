@@ -70,3 +70,33 @@ describe("season-summary Finish row", () => {
     );
   });
 });
+
+// Lonely Fans 2025 (Sleeper): roster 5 was last (10th) in the regular season but
+// won the consolation bracket for 7th. The summary card says 7th; the finish
+// card must label its 10th as the regular season and show the same final 7th.
+describe("playoff-story finish card", () => {
+  it("labels a regular-season last place and agrees with the summary's final finish", async () => {
+    const leagueId = "1269125082375008256";
+    const bundle = await fetchSleeperLeagueBundle(
+      createFixtureSleeperApi(path.join(__dirname, "../../../fixtures/sleeper", leagueId)),
+      leagueId,
+    );
+    const facts = computeSeasonFacts(bundle);
+    expect(facts.teams["5"]).toMatchObject({ standingsRank: 10, finalRank: 7 });
+
+    const script = generateCardScript(facts, "5", {});
+    const finish = script.cards.find((c) => c.insightId === "playoff-story");
+    expect(finish?.headline).toBe("Last in the regular season. 4-10.");
+
+    const cards = buildStoryCards(script, fallbackCopy(script), facts.teams["5"], facts);
+    const card = cards.find((c) => c.key.endsWith("-playoff-story"));
+    expect(card?.view).toMatchObject({ hero: "10th", heroLabel: "Regular-season finish" });
+    expect(card?.view.pair).toContainEqual(
+      expect.objectContaining({ label: "Final finish", value: "7th" }),
+    );
+    const summary = cards.find((c) => c.key.endsWith("-season-summary"));
+    expect(summary?.view.rows).toContainEqual(
+      expect.objectContaining({ label: "Finish", value: "7th of 10" }),
+    );
+  });
+});

@@ -210,13 +210,24 @@ export const narrativeInsights: InsightModule[] = [
           };
         }
         if (t.standingsRank === n) {
+          // Last in the standings is not always last overall: a consolation
+          // bracket can lift the team's final placement. Say which one it is,
+          // or the story contradicts the summary card's final finish.
+          const climbed = t.finalRank != null && t.finalRank !== n;
           return {
             id: this.id,
             category: "narrative",
             topic: "finish",
             notability: 72,
-            headline: `Dead last. ${formatRecord(t.record)}.`,
-            facts: { finish: "last", record: formatRecord(t.record), standingsRank: n },
+            headline: climbed
+              ? `Last in the regular season. ${formatRecord(t.record)}.`
+              : `Dead last. ${formatRecord(t.record)}.`,
+            facts: {
+              finish: "last",
+              record: formatRecord(t.record),
+              standingsRank: n,
+              ...(climbed ? { finalRank: t.finalRank } : {}),
+            },
           };
         }
         return null;

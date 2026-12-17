@@ -1,6 +1,6 @@
 [
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "1",
@@ -164,7 +164,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "2",
@@ -335,7 +335,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "3",
@@ -490,7 +490,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "4",
@@ -652,7 +652,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "5",
@@ -784,11 +784,12 @@
       {
         "insightId": "playoff-story",
         "category": "narrative",
-        "headline": "Dead last. 4-10.",
+        "headline": "Last in the regular season. 4-10.",
         "facts": {
           "finish": "last",
           "record": "4-10",
-          "standingsRank": 10
+          "standingsRank": 10,
+          "finalRank": 7
         }
       }
     ],
@@ -816,7 +817,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "6",
@@ -990,7 +991,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "7",
@@ -1156,7 +1157,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "8",
@@ -1337,7 +1338,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "9",
@@ -1483,7 +1484,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.1",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "10",
