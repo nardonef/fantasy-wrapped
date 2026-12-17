@@ -226,7 +226,7 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                         autoCorrect="off"
                         spellCheck={false}
                         disabled={busy}
-                        className={`min-w-0 flex-1 rounded-l-[10px] border border-r-0 bg-field px-4 font-mono text-[15px] text-chalk outline-none transition-colors duration-150 ease-out placeholder:text-chalk-muted disabled:opacity-60 ${
+                        className={`min-w-0 flex-1 rounded-l-[10px] border border-r-0 bg-field px-4 font-mono text-[15px] text-chalk transition-colors duration-150 ease-out placeholder:text-chalk-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flag disabled:opacity-60 ${
                           error ? "border-card-red" : "border-chalk/12 focus:border-flag"
                         }`}
                       />

@@ -340,6 +340,66 @@ test("ballot links still navigate normally with the click-tracking handler attac
   await expect(page).toHaveURL(/\/w\/sleeper\/1269125082375008256\/2025\/\d+/);
 });
 
+test("every card fits a short phone, finale share button included", async ({ page }) => {
+  // An iPhone SE in Safari leaves about 550px. The frame clips its overflow,
+  // so a card that doesn't fit loses its bottom edge: on the finale, the share
+  // button. 320x568 is the smallest phone we still expect to serve.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(WRAPPED_URL);
+  const player = page.getByTestId("story-player");
+  const next = page.getByRole("button", { name: "next card" });
+
+  for (let i = 0; i < 11; i++) {
+    await page.waitForTimeout(250);
+    const overflow = await player.evaluate((frame) => {
+      const cards = frame.querySelectorAll(":scope > .absolute.inset-0.flex");
+      const card = cards[cards.length - 1];
+      const bottom = card?.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+      return bottom - frame.getBoundingClientRect().bottom;
+    });
+    expect(overflow, `card ${i + 1} runs past the frame`).toBeLessThanOrEqual(0);
+    if (i < 10) await next.click();
+  }
+
+  await expect(player).toContainText("11 / 11");
+  const share = page.getByRole("button", { name: "Send it to the chat" });
+  const frameBox = await player.boundingBox();
+  const shareBox = await share.boundingBox();
+  if (!frameBox || !shareBox) throw new Error("no layout box");
+  expect(shareBox.y + shareBox.height).toBeLessThanOrEqual(frameBox.y + frameBox.height);
+});
+
+test("screen readers hear which card is showing", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Fantasy Wrapped");
+  const announcer = page.getByTestId("card-announcer");
+  await expect(announcer).toHaveAttribute("aria-live", "polite");
+  await expect(announcer).toContainText("Card 1 of 11.");
+  await page.getByRole("button", { name: "next card" }).click();
+  await expect(announcer).toContainText("Card 2 of 11.");
+});
+
+test.describe("a phone held sideways", () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+
+  test("asks for portrait instead of clipping every card", async ({ page }) => {
+    await page.goto(WRAPPED_URL);
+    await expect(page.getByText("Turn your phone upright.")).toBeVisible();
+  });
+});
+
+test("a portrait story shows no rotate prompt", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  await expect(page.getByText("Turn your phone upright.")).toBeHidden();
+});
+
+test("pinch-zoom is not disabled", async ({ page }) => {
+  await page.goto("/");
+  const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
+  expect(viewport).not.toContain("maximum-scale");
+  expect(viewport).not.toContain("user-scalable=no");
+});
+
 test("unknown roster 404s", async ({ page }) => {
   const response = await page.goto("/w/sleeper/1269125082375008256/2025/99");
   expect(response?.status()).toBe(404);
