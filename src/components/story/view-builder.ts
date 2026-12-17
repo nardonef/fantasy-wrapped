@@ -422,13 +422,22 @@ export function buildView({ card, layout, tone, ghost, team, facts }: BuildViewI
           break;
         case "playoff-story":
           v.hero = x.standingsRank != null ? ordinal(num(x.standingsRank)) : String(x.finish);
+          // standingsRank is the regular season; label it so it can't be read
+          // against the summary card's final (playoffs-included) finish.
+          if (x.standingsRank != null) v.heroLabel = "Regular-season finish";
           v.pair = [
             { label: "Record", value: String(x.record ?? "—"), accent: a("ink") },
-            {
-              label: "Season",
-              value: String(x.finish),
-              accent: a(x.finish === "champion" ? "pos" : "neg"),
-            },
+            x.finalRank != null
+              ? {
+                  label: "Final finish",
+                  value: ordinal(num(x.finalRank)),
+                  accent: a("neg"),
+                }
+              : {
+                  label: "Season",
+                  value: String(x.finish),
+                  accent: a(x.finish === "champion" ? "pos" : "neg"),
+                },
           ];
           break;
       }
