@@ -50,7 +50,7 @@ export default async function OgImage({ params }: { params: Promise<Params> }) {
           fontSize: 22,
           letterSpacing: 6,
           textTransform: "uppercase",
-          // The light-surface accent. #5B8CFF on #FAFAFA is about 2.3:1.
+          // The light-surface accent. #5B8CFF on #FAFAFA is about 3.0:1.
           color: "#2148D8",
         }}
       >

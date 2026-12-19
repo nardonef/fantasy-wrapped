@@ -58,6 +58,13 @@ export const regretInsights: InsightModule[] = [
           weeks: weeks.join(", "),
           missedPlayoffs,
           actualRecord: formatRecord(t.record),
+          // The record had every one of those losses been a win. Copy reaches
+          // for it ("start them and you go 11-3"); as a fact it can be checked.
+          recordIfFlipped: formatRecord({
+            ...t.record,
+            wins: t.record.wins + count,
+            losses: t.record.losses - count,
+          }),
         },
       };
     },

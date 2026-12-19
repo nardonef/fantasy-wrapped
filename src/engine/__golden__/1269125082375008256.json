@@ -1,6 +1,6 @@
 [
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "1",
@@ -29,7 +29,8 @@
           "flippableLosses": 4,
           "weeks": "1, 2, 6, 8",
           "missedPlayoffs": true,
-          "actualRecord": "5-9"
+          "actualRecord": "5-9",
+          "recordIfFlipped": "9-5"
         }
       },
       {
@@ -164,7 +165,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "2",
@@ -193,7 +194,8 @@
           "flippableLosses": 4,
           "weeks": "2, 3, 4, 14",
           "missedPlayoffs": false,
-          "actualRecord": "7-7"
+          "actualRecord": "7-7",
+          "recordIfFlipped": "11-3"
         }
       },
       {
@@ -335,7 +337,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "3",
@@ -364,7 +366,8 @@
           "flippableLosses": 2,
           "weeks": "10, 11",
           "missedPlayoffs": false,
-          "actualRecord": "8-6"
+          "actualRecord": "8-6",
+          "recordIfFlipped": "10-4"
         }
       },
       {
@@ -443,7 +446,8 @@
           "week": 4,
           "score": 173.7,
           "leagueSeasonHigh": false,
-          "seasonAverage": 137.8
+          "seasonAverage": 137.8,
+          "aboveAverage": 35.9
         }
       },
       {
@@ -490,7 +494,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "4",
@@ -536,7 +540,8 @@
           "flippableLosses": 4,
           "weeks": "1, 6, 9, 10",
           "missedPlayoffs": false,
-          "actualRecord": "8-6"
+          "actualRecord": "8-6",
+          "recordIfFlipped": "12-2"
         }
       },
       {
@@ -652,7 +657,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "5",
@@ -681,7 +686,8 @@
           "flippableLosses": 6,
           "weeks": "5, 9, 10, 11, 13, 14",
           "missedPlayoffs": true,
-          "actualRecord": "4-10"
+          "actualRecord": "4-10",
+          "recordIfFlipped": "10-4"
         }
       },
       {
@@ -784,11 +790,12 @@
       {
         "insightId": "playoff-story",
         "category": "narrative",
-        "headline": "Dead last. 4-10.",
+        "headline": "Last in the regular season. 4-10.",
         "facts": {
           "finish": "last",
           "record": "4-10",
-          "standingsRank": 10
+          "standingsRank": 10,
+          "finalRank": 7
         }
       }
     ],
@@ -816,7 +823,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "6",
@@ -845,7 +852,8 @@
           "flippableLosses": 3,
           "weeks": "1, 2, 4",
           "missedPlayoffs": false,
-          "actualRecord": "7-7"
+          "actualRecord": "7-7",
+          "recordIfFlipped": "10-4"
         }
       },
       {
@@ -990,7 +998,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "7",
@@ -1062,7 +1070,8 @@
           "flippableLosses": 1,
           "weeks": "13",
           "missedPlayoffs": true,
-          "actualRecord": "6-8"
+          "actualRecord": "6-8",
+          "recordIfFlipped": "7-7"
         }
       },
       {
@@ -1156,7 +1165,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "8",
@@ -1229,7 +1238,8 @@
           "flippableLosses": 1,
           "weeks": "11",
           "missedPlayoffs": true,
-          "actualRecord": "5-9"
+          "actualRecord": "5-9",
+          "recordIfFlipped": "6-8"
         }
       },
       {
@@ -1337,7 +1347,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "9",
@@ -1430,7 +1440,8 @@
           "week": 7,
           "score": 209.5,
           "leagueSeasonHigh": true,
-          "seasonAverage": 139.9
+          "seasonAverage": 139.9,
+          "aboveAverage": 69.6
         }
       },
       {
@@ -1459,7 +1470,8 @@
         "facts": {
           "finish": "runner-up",
           "finalMargin": 12.6,
-          "champion": "2KSports"
+          "champion": "2KSports",
+          "record": "12-2"
         }
       }
     ],
@@ -1483,7 +1495,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Lonely Fans",
     "season": 2025,
     "rosterId": "10",
@@ -1524,7 +1536,8 @@
           "flippableLosses": 3,
           "weeks": "3, 7, 13",
           "missedPlayoffs": false,
-          "actualRecord": "8-6"
+          "actualRecord": "8-6",
+          "recordIfFlipped": "11-3"
         }
       },
       {

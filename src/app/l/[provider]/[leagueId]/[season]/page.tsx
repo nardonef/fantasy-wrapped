@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const data = await loadLeaguePage(await params);
   if (!data) return {};
   return {
-    title: `${data.facts.league.name} — ${data.facts.league.season} Superlatives`,
+    title: `${data.facts.league.name} · ${data.facts.league.season} Superlatives`,
     description: "The awards nobody asked for. Argue amongst yourselves.",
   };
 }
@@ -80,6 +80,12 @@ export default async function LeaguePage({ params }: { params: Promise<Params> }
         <p className="mt-4 text-[15px] leading-[1.55] text-chalk-dim">
           The awards nobody asked for. Argue amongst yourselves.
         </p>
+        <a
+          href="/"
+          className="label mt-8 inline-block text-flag underline underline-offset-4 hover:text-chalk"
+        >
+          Make yours →
+        </a>
       </div>
 
       <div data-testid="ballot-scroll" className="lg:h-dvh lg:overflow-y-auto lg:py-16">
@@ -108,7 +114,7 @@ export default async function LeaguePage({ params }: { params: Promise<Params> }
         </section>
 
         <section className="mt-16">
-          <h2 className="label text-chalk-faint">Final verdicts · tap yours</h2>
+          <h2 className="label text-chalk-faint">Final verdicts · pick yours</h2>
           <ul className="mt-3 divide-y divide-chalk/12 border-y border-chalk/12">
             {teams.map((team) => (
               <li key={team.rosterId}>
@@ -119,10 +125,10 @@ export default async function LeaguePage({ params }: { params: Promise<Params> }
                   linkType="team"
                   className="group flex items-baseline justify-between gap-4 py-4"
                 >
-                  <span className="label shrink-0 text-chalk-faint group-hover:text-flag">
+                  <span className="display min-w-0 truncate text-lg group-hover:text-flag">
                     {team.displayName}
                   </span>
-                  <span className="display truncate text-right text-lg group-hover:text-flag">
+                  <span className="shrink-0 text-right text-[14px] text-chalk-dim group-hover:text-flag">
                     {archetypes.get(team.rosterId)?.name}
                   </span>
                   <PendingStoryOverlay />

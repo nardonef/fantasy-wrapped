@@ -1581,7 +1581,7 @@
         "tone": "dark",
         "ghost": "10",
         "view": {
-          "heroLabel": "Where you finished",
+          "heroLabel": "Regular-season finish",
           "hero": "10th",
           "heroAccent": "text-card-red",
           "pair": [
@@ -1591,8 +1591,8 @@
               "accent": "text-chalk"
             },
             {
-              "label": "Season",
-              "value": "last",
+              "label": "Final finish",
+              "value": "7th",
               "accent": "text-card-red"
             }
           ]
@@ -2391,7 +2391,7 @@
         "tone": "dark",
         "ghost": "7",
         "view": {
-          "heroLabel": "Where you finished",
+          "heroLabel": "Regular-season finish",
           "hero": "7th",
           "heroAccent": "text-card-red",
           "pair": [
@@ -2985,7 +2985,7 @@
           "pair": [
             {
               "label": "Record",
-              "value": "—",
+              "value": "12-2",
               "accent": "text-paper-ink"
             },
             {

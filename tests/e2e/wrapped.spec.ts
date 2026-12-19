@@ -53,6 +53,27 @@ test("landing stays a single stacked column at every width", async ({ page }) =>
   await expect(form).toHaveCSS("border-top-width", "0px");
 });
 
+test("landing previews a finale card beside the form on desktop, after it on mobile", async ({
+  page,
+}) => {
+  const preview = page.getByRole("img", { name: /Sample Wrapped finale/ });
+  const form = page.getByTestId("landing-form");
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(preview).toBeVisible();
+  let previewBox = await preview.boundingBox();
+  let formBox = await form.boundingBox();
+  if (!previewBox || !formBox) throw new Error("no layout box");
+  expect(previewBox.x).toBeGreaterThanOrEqual(formBox.x + formBox.width);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  previewBox = await preview.boundingBox();
+  formBox = await form.boundingBox();
+  if (!previewBox || !formBox) throw new Error("no layout box");
+  expect(previewBox.y).toBeGreaterThanOrEqual(formBox.y + formBox.height);
+});
+
 test.describe("before the page's scripts load", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -99,6 +120,68 @@ test("wrapped story plays through to the archetype finale", async ({ page }) => 
   // Back navigation works.
   await page.getByRole("button", { name: "previous card" }).click();
   await expect(player).toContainText("10 / 11");
+});
+
+test("a visitor sees whose story it is, and the finale invites them to make their own", async ({
+  page,
+}) => {
+  await page.goto(WRAPPED_URL);
+  const player = page.getByTestId("story-player");
+  await expect(player.getByTestId("story-subject")).toHaveText("Manager 5's season");
+
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) {
+    await next.click();
+  }
+  await expect(player.getByTestId("verdict-subject")).toHaveText("Manager 5 is");
+  const doYours = page.getByRole("link", { name: /now do yours/i });
+  await expect(doYours).toHaveAttribute("href", "/");
+  await expect(page.getByRole("button", { name: /send it to the chat/i })).toBeVisible();
+  await doYours.click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByLabel("Sleeper username")).toBeVisible();
+});
+
+test("the manager who claimed the story gets it as their own, led by sharing", async ({ page }) => {
+  // What picking your team in the connect flow leaves on the device.
+  await page.addInitScript((path) => {
+    window.localStorage.setItem("fw:claimed-stories", JSON.stringify([path]));
+  }, WRAPPED_URL);
+  await page.goto(WRAPPED_URL);
+  const player = page.getByTestId("story-player");
+  await expect(player.getByTestId("story-subject")).toHaveText("Manager 5");
+
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) {
+    await next.click();
+  }
+  await expect(page.getByRole("button", { name: /send it to the chat/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /now do yours|make yours/i })).toHaveCount(0);
+});
+
+test("copying the story link says so", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // Desktop browsers without a share sheet take the clipboard path.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  });
+  await page.goto(WRAPPED_URL);
+  await expect(page.getByTestId("story-player")).toBeVisible();
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) {
+    await next.click();
+  }
+  await page.getByRole("button", { name: /send it to the chat/i }).click();
+  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(WRAPPED_URL);
+});
+
+test("an unknown page is branded and leads back to making one", async ({ page }) => {
+  const response = await page.goto("/w/sleeper/1269125082375008256/2025/99");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("No season here.");
+  await page.getByRole("link", { name: /make yours/i }).click();
+  await expect(page).toHaveURL("/");
 });
 
 test("the opener draws the season shape beside the record it produced", async ({ page }) => {
@@ -275,6 +358,11 @@ test("league ballot page lists superlatives and links to wrappeds", async ({ pag
   await expect(page.getByText("Final verdicts")).toBeVisible();
 });
 
+test("the ballot links a visitor to making their own", async ({ page }) => {
+  await page.goto("/l/sleeper/1269125082375008256/2025");
+  await expect(page.getByRole("link", { name: /make yours/i })).toHaveAttribute("href", "/");
+});
+
 test("ballot pins the title while the right column scrolls independently", async ({
   page,
   viewport,
@@ -319,31 +407,109 @@ test("ballot links still navigate normally with the click-tracking handler attac
   await expect(page).toHaveURL(/\/w\/sleeper\/1269125082375008256\/2025\/\d+/);
 });
 
-async function playToFinale(page: Page) {
+test("every card fits a short phone, finale share button included", async ({ page }) => {
+  // An iPhone SE in Safari leaves about 550px. The frame clips its overflow,
+  // so a card that doesn't fit loses its bottom edge: on the finale, the share
+  // button. 320x568 is the smallest phone we still expect to serve.
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(WRAPPED_URL);
-  await expect(page.getByTestId("story-player")).toBeVisible();
+  const player = page.getByTestId("story-player");
   const next = page.getByRole("button", { name: "next card" });
-  for (let i = 0; i < 10; i++) {
-    await next.click();
-  }
-}
 
-test("copying the story link says so", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  // Desktop browsers without a share sheet take the clipboard path.
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
-  });
-  await playToFinale(page);
-  await page.getByRole("button", { name: /send it to the chat/i }).click();
-  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(WRAPPED_URL);
+  for (let i = 0; i < 11; i++) {
+    await page.waitForTimeout(250);
+    const overflow = await player.evaluate((frame) => {
+      const cards = frame.querySelectorAll(":scope > .absolute.inset-0.flex");
+      const card = cards[cards.length - 1];
+      const bottom = card?.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+      return bottom - frame.getBoundingClientRect().bottom;
+    });
+    expect(overflow, `card ${i + 1} runs past the frame`).toBeLessThanOrEqual(0);
+    if (i < 10) await next.click();
+  }
+
+  await expect(player).toContainText("11 / 11");
+  const share = page.getByRole("button", { name: "Send it to the chat" });
+  const frameBox = await player.boundingBox();
+  const shareBox = await share.boundingBox();
+  if (!frameBox || !shareBox) throw new Error("no layout box");
+  expect(shareBox.y + shareBox.height).toBeLessThanOrEqual(frameBox.y + frameBox.height);
 });
 
-test("the finale offers a friend who opened the link their own Wrapped", async ({ page }) => {
-  await playToFinale(page);
-  await page.getByRole("link", { name: /get your own/i }).click();
-  await expect(page.getByLabel("Sleeper username")).toBeVisible();
+test("screen readers hear which card is showing", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Fantasy Wrapped");
+  const announcer = page.getByTestId("card-announcer");
+  await expect(announcer).toHaveAttribute("aria-live", "polite");
+  await expect(announcer).toContainText("Card 1 of 11.");
+  await page.getByRole("button", { name: "next card" }).click();
+  await expect(announcer).toContainText("Card 2 of 11.");
+});
+
+test.describe("a phone held sideways", () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+
+  test("asks for portrait instead of clipping every card", async ({ page }) => {
+    await page.goto(WRAPPED_URL);
+    await expect(page.getByText("Turn your phone upright.")).toBeVisible();
+  });
+});
+
+test("a portrait story shows no rotate prompt", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  await expect(page.getByText("Turn your phone upright.")).toBeHidden();
+});
+
+test("a username error is tied to the field for screen readers", async ({ page }) => {
+  await page.route("**/api/sleeper/leagues*", (route) =>
+    route.fulfill({ status: 404, json: { error: "No Sleeper user named nobody" } }),
+  );
+  await page.goto("/");
+  const username = page.getByLabel("Sleeper username");
+  await expect(username).not.toHaveAttribute("aria-invalid", "true");
+  await username.fill("nobody");
+  await username.press("Enter");
+
+  await expect(username).toHaveAttribute("aria-invalid", "true");
+  await expect(username).toHaveAccessibleDescription("No Sleeper user named nobody");
+  await expect(page.locator("#username-help")).toHaveAttribute("aria-live", "polite");
+});
+
+test("the finale's links are full-size tap targets", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) await next.click();
+  const ballot = page.getByRole("link", { name: "the ballot →" });
+  await expect(ballot).toBeVisible();
+  const box = await ballot.boundingBox();
+  if (!box) throw new Error("no layout box");
+  expect(box.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the continue hint names the input the device has", async ({ page, isMobile }) => {
+  await page.goto(WRAPPED_URL);
+  const player = page.getByTestId("story-player");
+  if (isMobile) {
+    await expect(player.getByText("tap to continue")).toBeVisible();
+    await expect(player.getByText("click or press → to continue")).toBeHidden();
+  } else {
+    await expect(player.getByText("click or press → to continue")).toBeVisible();
+    await expect(player.getByText("tap to continue")).toBeHidden();
+  }
+});
+
+test("page titles use no em dashes", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  await expect(page).toHaveTitle(/ · 2025 Fantasy Wrapped$/);
+  await page.goto("/l/sleeper/1269125082375008256/2025");
+  await expect(page).toHaveTitle(/ · 2025 Superlatives$/);
+});
+
+test("pinch-zoom is not disabled", async ({ page }) => {
+  await page.goto("/");
+  const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
+  expect(viewport).not.toContain("maximum-scale");
+  expect(viewport).not.toContain("user-scalable=no");
 });
 
 test("unknown roster 404s", async ({ page }) => {

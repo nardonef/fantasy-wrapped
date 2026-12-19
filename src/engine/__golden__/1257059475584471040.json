@@ -1,6 +1,6 @@
 [
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "1",
@@ -46,7 +46,8 @@
           "flippableLosses": 2,
           "weeks": "4, 14",
           "missedPlayoffs": false,
-          "actualRecord": "10-4"
+          "actualRecord": "10-4",
+          "recordIfFlipped": "12-2"
         }
       },
       {
@@ -161,7 +162,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "2",
@@ -331,7 +332,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "3",
@@ -377,7 +378,8 @@
           "flippableLosses": 3,
           "weeks": "1, 6, 8",
           "missedPlayoffs": false,
-          "actualRecord": "9-5"
+          "actualRecord": "9-5",
+          "recordIfFlipped": "12-2"
         }
       },
       {
@@ -489,7 +491,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "4",
@@ -526,7 +528,8 @@
           "flippableLosses": 5,
           "weeks": "1, 3, 6, 10, 11",
           "missedPlayoffs": true,
-          "actualRecord": "1-13"
+          "actualRecord": "1-13",
+          "recordIfFlipped": "6-8"
         }
       },
       {
@@ -618,11 +621,12 @@
       {
         "insightId": "playoff-story",
         "category": "narrative",
-        "headline": "Dead last. 1-13.",
+        "headline": "Last in the regular season. 1-13.",
         "facts": {
           "finish": "last",
           "record": "1-13",
-          "standingsRank": 10
+          "standingsRank": 10,
+          "finalRank": 7
         }
       }
     ],
@@ -650,7 +654,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "5",
@@ -713,7 +717,8 @@
           "flippableLosses": 3,
           "weeks": "1, 7, 11",
           "missedPlayoffs": true,
-          "actualRecord": "6-8"
+          "actualRecord": "6-8",
+          "recordIfFlipped": "9-5"
         }
       },
       {
@@ -819,7 +824,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "6",
@@ -848,7 +853,8 @@
           "flippableLosses": 5,
           "weeks": "4, 5, 6, 7, 14",
           "missedPlayoffs": true,
-          "actualRecord": "7-7"
+          "actualRecord": "7-7",
+          "recordIfFlipped": "12-2"
         }
       },
       {
@@ -986,7 +992,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "7",
@@ -1015,7 +1021,8 @@
           "flippableLosses": 6,
           "weeks": "1, 2, 7, 8, 12, 13",
           "missedPlayoffs": true,
-          "actualRecord": "3-11"
+          "actualRecord": "3-11",
+          "recordIfFlipped": "9-5"
         }
       },
       {
@@ -1149,7 +1156,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "8",
@@ -1311,7 +1318,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "9",
@@ -1349,7 +1356,8 @@
           "flippableLosses": 5,
           "weeks": "1, 5, 6, 12, 14",
           "missedPlayoffs": false,
-          "actualRecord": "7-7"
+          "actualRecord": "7-7",
+          "recordIfFlipped": "12-2"
         }
       },
       {
@@ -1470,7 +1478,7 @@
     }
   },
   {
-    "engineVersion": "0.4.0",
+    "engineVersion": "0.4.2",
     "leagueName": "Asian American Association",
     "season": 2025,
     "rosterId": "10",
@@ -1526,7 +1534,8 @@
           "flippableLosses": 2,
           "weeks": "2, 6",
           "missedPlayoffs": false,
-          "actualRecord": "8-6"
+          "actualRecord": "8-6",
+          "recordIfFlipped": "10-4"
         }
       },
       {
@@ -1580,7 +1589,8 @@
           "week": 12,
           "score": 197.5,
           "leagueSeasonHigh": true,
-          "seasonAverage": 139.8
+          "seasonAverage": 139.8,
+          "aboveAverage": 57.7
         }
       },
       {
@@ -1609,7 +1619,8 @@
         "facts": {
           "finish": "runner-up",
           "finalMargin": 0.7,
-          "champion": "misterchef"
+          "champion": "misterchef",
+          "record": "8-6"
         }
       }
     ],

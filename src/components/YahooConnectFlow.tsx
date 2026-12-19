@@ -6,8 +6,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { PendingStoryOverlay } from "@/components/PendingStoryOverlay";
+import { claimStory } from "@/lib/claimed-stories";
+import {
+  groupYahooLeagues,
+  type YahooLeagueOption as League,
+  type YahooLeagueGroup,
+} from "@/lib/yahoo-league-groups";
 
-type League = { leagueKey: string; name: string; season: number; teams: number };
 type SyncedTeam = {
   rosterId: string;
   displayName: string;
@@ -24,7 +29,7 @@ type Synced = {
 
 type Phase =
   | { step: "loading" }
-  | { step: "leagues"; leagues: League[]; guid: string }
+  | { step: "leagues"; groups: YahooLeagueGroup[]; guid: string }
   | { step: "syncing"; leagueName: string }
   | { step: "teams"; synced: Synced }
   | { step: "error"; message: string };
@@ -50,7 +55,7 @@ export function YahooConnectFlow() {
           });
           return;
         }
-        setPhase({ step: "leagues", leagues: data.leagues, guid: data.guid });
+        setPhase({ step: "leagues", groups: groupYahooLeagues(data.leagues), guid: data.guid });
       })
       .catch((err) => {
         if (!cancelled) {
@@ -76,7 +81,9 @@ export function YahooConnectFlow() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Sync failed");
       if (data.yourRosterId) {
-        router.push(`/w/yahoo/${data.leagueId}/${data.season}/${data.yourRosterId}`);
+        const story = `/w/yahoo/${data.leagueId}/${data.season}/${data.yourRosterId}`;
+        claimStory(story);
+        router.push(story);
         return;
       }
       setPhase({ step: "teams", synced: data });
@@ -108,34 +115,47 @@ export function YahooConnectFlow() {
             transition={{ duration: 0.3, ease: EASE }}
           >
             <p className="label text-chalk-faint">Pick your league</p>
-            <ul className={LIST}>
-              {phase.leagues.map((league, i) => (
-                <motion.li
-                  key={league.leagueKey}
+            {phase.groups.map((group, g) => (
+              <section key={group.leagues[0].leagueKey} aria-label={group.title} className="mt-8">
+                <motion.h2
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.05, duration: 0.4, ease: EASE }}
+                  transition={{ delay: g * 0.05, duration: 0.4, ease: EASE }}
+                  className="display truncate text-2xl"
                 >
-                  <button
-                    type="button"
-                    onClick={() => syncLeague(league, phase.guid)}
-                    className="group flex w-full items-center justify-between gap-4 py-4 text-left"
-                  >
-                    <span className="min-w-0">
-                      <span className="display block truncate text-xl group-hover:text-flag">
-                        {league.name}
-                      </span>
-                      <span className="label mt-1.5 block text-chalk-faint">
-                        {league.teams} teams · {league.season}
-                      </span>
-                    </span>
-                    <span className="display shrink-0 text-xl text-chalk-faint group-hover:text-flag">
-                      →
-                    </span>
-                  </button>
-                </motion.li>
-              ))}
-            </ul>
+                  {group.title}
+                </motion.h2>
+                <ul className={LIST}>
+                  {group.leagues.map((league, i) => (
+                    <motion.li
+                      key={league.leagueKey}
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: (g + i) * 0.05, duration: 0.4, ease: EASE }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => syncLeague(league, phase.guid)}
+                        className="group flex w-full items-center justify-between gap-4 py-4 text-left"
+                      >
+                        <span className="min-w-0">
+                          <span className="display block text-xl group-hover:text-flag">
+                            {league.season}
+                          </span>
+                          <span className="label mt-1.5 block truncate text-chalk-faint">
+                            {league.teams} teams
+                            {league.name !== group.title && ` · ${league.name}`}
+                          </span>
+                        </span>
+                        <span className="display shrink-0 text-xl text-chalk-faint group-hover:text-flag">
+                          →
+                        </span>
+                      </button>
+                    </motion.li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </motion.div>
         )}
 
@@ -172,6 +192,11 @@ export function YahooConnectFlow() {
                 >
                   <Link
                     href={`/w/yahoo/${phase.synced.leagueId}/${phase.synced.season}/${team.rosterId}`}
+                    onClick={() =>
+                      claimStory(
+                        `/w/yahoo/${phase.synced.leagueId}/${phase.synced.season}/${team.rosterId}`,
+                      )
+                    }
                     className="group flex w-full items-baseline justify-between gap-4 py-3.5"
                   >
                     <span className="min-w-0">
@@ -196,7 +221,7 @@ export function YahooConnectFlow() {
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="mt-5 border-l-2 border-card-red bg-field-raised px-4 py-3 text-[14px] leading-[1.5] text-card-red"
+          className="mt-5 border border-card-red/30 bg-field-raised px-4 py-3 text-[14px] leading-[1.5] text-card-red"
           role="alert"
         >
           {phase.message}

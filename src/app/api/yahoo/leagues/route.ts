@@ -7,6 +7,12 @@ import { cleanYahoo } from "@/providers/yahoo/yahoo-json";
 
 export const dynamic = "force-dynamic";
 
+/** Yahoo's `renew` ("449_133008") as the league key it names ("449.l.133008"). */
+function renewToLeagueKey(renew: string | null | undefined): string | null {
+  const match = renew?.match(/^(\d+)_(\d+)$/);
+  return match ? `${match[1]}.l.${match[2]}` : null;
+}
+
 export async function GET(request: NextRequest) {
   const encrypted = request.cookies.get(YAHOO_TOKEN_COOKIE)?.value;
   const token = encrypted ? decryptCookieValue(encrypted) : null;
@@ -33,6 +39,7 @@ export async function GET(request: NextRequest) {
         name: l.name,
         season: Number(l.season),
         teams: Number(l.num_teams),
+        previousLeagueKey: renewToLeagueKey(l.renew),
       })),
     });
   } catch (error) {

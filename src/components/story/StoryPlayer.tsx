@@ -15,9 +15,11 @@
  * timings come from the design's measured values, not from taste.
  */
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import posthog from "posthog-js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isClaimedStory } from "@/lib/claimed-stories";
+import { fitScale } from "./fit";
 import type { CardView, StoryCard, Tone } from "./model";
 
 type Props = {
@@ -39,6 +41,41 @@ const dim = (tone: Tone) => (tone === "light" ? "text-paper-ink-dim" : "text-cha
 const faint = (tone: Tone) => (tone === "light" ? "text-paper-ink-dim" : "text-chalk-faint");
 const rule = (tone: Tone) => (tone === "light" ? "rule-light" : "rule-dark");
 
+/**
+ * Accent classes for marks the layouts draw themselves (bars, chips, the
+ * initials ring), resolved per surface like view-builder's accentClass: the
+ * dark-surface accents sit at about 3:1 on paper, the -ink pair passes.
+ * Full literal strings so Tailwind sees every class.
+ */
+const mark = (tone: Tone, positive: boolean) =>
+  tone === "light"
+    ? positive
+      ? {
+          text: "text-flag-ink",
+          bg: "bg-flag-ink",
+          ring: "border-flag-ink text-flag-ink",
+          chip: "bg-flag-ink/6 border-flag-ink/40",
+        }
+      : {
+          text: "text-card-red-ink",
+          bg: "bg-card-red-ink",
+          ring: "border-card-red-ink text-card-red-ink",
+          chip: "bg-card-red-ink/6 border-card-red-ink/40",
+        }
+    : positive
+      ? {
+          text: "text-flag",
+          bg: "bg-flag",
+          ring: "border-flag text-flag",
+          chip: "bg-flag/6 border-flag/40",
+        }
+      : {
+          text: "text-card-red",
+          bg: "bg-card-red",
+          ring: "border-card-red text-card-red",
+          chip: "bg-card-red/6 border-card-red/40",
+        };
+
 /* ---------- shared primitives ---------- */
 
 function Kicker({ text, accent }: { text: string; accent: string }) {
@@ -47,7 +84,7 @@ function Kicker({ text, accent }: { text: string; accent: string }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: EASE }}
-      className={`label tracking-[0.26em] ${accent}`}
+      className={`label ${accent}`}
     >
       {text}
     </motion.p>
@@ -55,9 +92,11 @@ function Kicker({ text, accent }: { text: string; accent: string }) {
 }
 
 function Title({ text, big }: { text: string; big?: boolean }) {
+  // A clip-path wipe is motion too, and MotionConfig only stops transforms.
+  const reduce = useReducedMotion();
   return (
     <motion.h2
-      initial={{ clipPath: "inset(0 0 100% 0)" }}
+      initial={reduce ? false : { clipPath: "inset(0 0 100% 0)" }}
       animate={{ clipPath: "inset(0 0 -12% 0)" }}
       transition={{ delay: 0.2, duration: 0.8, ease: EASE }}
       className={`display mt-4 whitespace-pre-line ${
@@ -79,7 +118,7 @@ function Body({
   tone: Tone;
   /** The person layout sets its body a step larger. */
   large?: boolean;
-  /** Ledger cards float their copy in a raised panel with an accent edge. */
+  /** Ledger cards float their copy in a raised, hairline-ruled panel, tinted per surface. */
   callout?: boolean;
 }) {
   if (!text) return null;
@@ -91,8 +130,10 @@ function Body({
       transition={{ delay: 0.3, duration: 0.6, ease: EASE }}
       className={
         callout
-          ? `border-l-2 border-flag bg-field-raised px-5 py-4 text-[15px] leading-[1.55] text-pretty ${
-              tone === "light" ? "text-paper-ink" : "text-chalk"
+          ? `border px-5 py-4 text-[15px] leading-[1.55] text-pretty ${
+              tone === "light"
+                ? "border-paper-ink/12 bg-paper-ink/5 text-paper-ink"
+                : "border-chalk/10 bg-field-raised text-chalk"
             }`
           : `max-w-[38ch] text-pretty ${size} ${dim(tone)}`
       }
@@ -290,11 +331,17 @@ function PlayerChip({
 
 /* ---------- archetypes ---------- */
 
-type ArchProps = { card: StoryCard; tone: Tone; accent: string };
+type ArchProps = {
+  card: StoryCard;
+  tone: Tone;
+  accent: string;
+  reduce?: boolean | null;
+  managerName: string;
+};
 type Arch = { top: React.ReactNode; bottom: React.ReactNode };
 
 /** Hero numeral plus, where it earns it, a player or a pair. */
-function statement({ card, tone, accent }: ArchProps): Arch {
+function statement({ card, tone, accent, reduce }: ArchProps): Arch {
   const v = card.view;
   return {
     // No ghosted numeral behind the type any more: the hero below IS that
@@ -310,7 +357,7 @@ function statement({ card, tone, accent }: ArchProps): Arch {
       <>
         {v.hero && (
           <motion.div
-            initial={{ clipPath: "inset(0 0 100% 0)" }}
+            initial={reduce ? false : { clipPath: "inset(0 0 100% 0)" }}
             animate={{ clipPath: "inset(0 0 -6% 0)" }}
             transition={{ delay: 0.3, duration: 0.8, ease: EASE }}
           >
@@ -354,7 +401,7 @@ function chart({ card, tone, accent }: ArchProps): Arch {
               animate={{ scaleY: 1 }}
               transition={{ delay: 0.3 + i * 0.035, duration: 0.5, ease: EASE }}
               style={{ height: `${Math.max(8, Math.round((b.value / max) * 100))}%` }}
-              className={`flex-1 origin-bottom ${b.highlight ? "bg-flag" : "bg-card-red"}`}
+              className={`flex-1 origin-bottom ${mark(tone, !!b.highlight).bg}`}
             />
           ))}
         </div>
@@ -382,10 +429,10 @@ function bars({ card, tone, accent }: ArchProps): Arch {
           {card.view.compare?.map((c, i) => (
             <div key={c.label}>
               <div className="mb-2 flex items-baseline justify-between">
-                <span className={`label ${c.positive ? faint(tone) : "text-card-red"}`}>
+                <span className={`label ${c.positive ? faint(tone) : mark(tone, false).text}`}>
                   {c.label}
                 </span>
-                <span className={`display text-xl ${c.positive ? "" : "text-card-red"}`}>
+                <span className={`display text-xl ${c.positive ? "" : mark(tone, false).text}`}>
                   {c.value}
                 </span>
               </div>
@@ -396,7 +443,11 @@ function bars({ card, tone, accent }: ArchProps): Arch {
                   transition={{ delay: 0.34 + i * 0.12, duration: 0.7, ease: EASE }}
                   style={{ width: c.width }}
                   className={`h-full origin-left ${
-                    c.positive ? (tone === "light" ? "bg-paper-ink" : "bg-chalk") : "bg-card-red"
+                    c.positive
+                      ? tone === "light"
+                        ? "bg-paper-ink"
+                        : "bg-chalk"
+                      : mark(tone, false).bg
                   }`}
                 />
               </div>
@@ -424,9 +475,7 @@ function versus({ card, tone, accent }: ArchProps): Arch {
               name={side.name}
               meta={side.label}
               photo={side.photo}
-              accent={
-                side.positive ? "bg-flag/6 border-flag/40" : "bg-card-red/6 border-card-red/40"
-              }
+              accent={mark(tone, side.positive).chip}
               tone={tone}
               delay={0.4 + i * 0.1}
             />
@@ -463,7 +512,7 @@ function person({ card, tone, accent }: ArchProps): Arch {
           >
             <div
               className={`grid size-[76px] shrink-0 place-items-center rounded-full border ${
-                v.person.positive ? "border-flag text-flag" : "border-card-red text-card-red"
+                mark(tone, v.person.positive).ring
               }`}
             >
               <span className="display text-2xl">{v.person.initials}</span>
@@ -568,11 +617,15 @@ function ledger({ card, tone, accent }: ArchProps): Arch {
 }
 
 /** The finale: the accusation, and the evidence that convicts. */
-function verdict({ card, tone, accent }: ArchProps): Arch {
+function verdict({ card, tone, accent, managerName }: ArchProps): Arch {
   return {
     top: (
       <>
         <Kicker text={card.kicker} accent={accent} />
+        {/* The finale is the screenshot: it has to say whose verdict it is. */}
+        <p data-testid="verdict-subject" className={`mt-4 text-[15px] font-medium ${dim(tone)}`}>
+          {managerName} is
+        </p>
         <Title text={card.title} big />
         <Rows rows={card.view.rows} tone={tone} variant="stacked" />
       </>
@@ -606,9 +659,54 @@ export function StoryPlayer({
 }: Props) {
   const [index, setIndex] = useState(0);
   const card = cards[index];
+  const reduce = useReducedMotion();
+  const frameRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // The frame is a fixed height with overflow hidden. Shrink a card that
+  // doesn't fit (a short phone, the finale's stacked rows) so nothing,
+  // least of all the share button, lands below the edge. `zoom` rather than
+  // a transform, so the shrunk groups also take less layout space.
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    const top = topRef.current;
+    const bottom = bottomRef.current;
+    if (!card.key || !frame || !top || !bottom) return;
+    const refit = () => {
+      top.style.zoom = "";
+      bottom.style.zoom = "";
+      const wrapper = top.parentElement;
+      if (!wrapper) return;
+      const cs = getComputedStyle(wrapper);
+      const available =
+        wrapper.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const scale = fitScale(available, top.offsetHeight + bottom.offsetHeight + 16);
+      if (scale < 1) {
+        top.style.zoom = String(scale);
+        bottom.style.zoom = String(scale);
+      }
+    };
+    refit();
+    const ro = new ResizeObserver(refit);
+    ro.observe(frame);
+    document.fonts?.ready.then(refit);
+    return () => ro.disconnect();
+  }, [card.key]);
   const prevIndex = useRef(0);
   const completed = useRef(false);
   const navMethod = useRef<"sequential" | "jump">("sequential");
+  // Owner = this device picked this team in the connect flow. Everyone else
+  // (the group-chat link) is a visitor: same roast, framed as someone else's,
+  // ending in an invitation to make their own. Unknown until mounted.
+  const [isOwner, setIsOwner] = useState(false);
+  useEffect(() => {
+    try {
+      setIsOwner(isClaimedStory(window.location.pathname));
+    } catch {
+      // Storage blocked (private mode, disabled cookies): treat as a visitor.
+    }
+  }, []);
 
   const advance = useCallback(() => {
     navMethod.current = "sequential";
@@ -686,7 +784,7 @@ export function StoryPlayer({
 
   async function share() {
     const url = window.location.href;
-    const title = `${managerName}'s ${season} Fantasy Wrapped`;
+    const title = `${managerName}'s ${season} Fantasy Wrapped · ${leagueName}`;
     // The line a group chat shows above the link preview.
     const text = `${managerName} is ${archetype}. ${leagueName}, ${season}, told straight.`;
     const canShare = typeof navigator.share === "function";
@@ -717,12 +815,6 @@ export function StoryPlayer({
     }
   }
 
-  function trackGetYourOwnClick() {
-    if (posthog.__loaded) {
-      posthog.capture("wrapped_get_your_own_clicked", { league_id: leagueId, roster_id: rosterId });
-    }
-  }
-
   function trackBallotClick() {
     if (posthog.__loaded) {
       posthog.capture("wrapped_ballot_link_clicked", { league_id: leagueId, roster_id: rosterId });
@@ -739,10 +831,28 @@ export function StoryPlayer({
     : card.accent === "red"
       ? "text-card-red"
       : "text-flag";
-  const { top, bottom } = (ARCHETYPES[card.layout] ?? statement)({ card, tone, accent });
+  const { top, bottom } = (ARCHETYPES[card.layout] ?? statement)({
+    card,
+    tone,
+    accent,
+    reduce,
+    managerName,
+  });
 
   return (
     <div className="relative grid min-h-dvh place-items-center bg-page lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-8 lg:px-8">
+      <h1 className="sr-only">
+        {managerName}'s {season} Fantasy Wrapped
+      </h1>
+      {/* Tells screen readers the card changed: arrow keys and tap zones move silently otherwise. */}
+      <p className="sr-only" aria-live="polite" data-testid="card-announcer">
+        {`Card ${index + 1} of ${cards.length}. ${card.title}`}
+      </p>
+      <div className="rotate-hint fixed inset-0 z-50 place-items-center bg-page px-10 text-center">
+        <p className="display text-2xl text-chalk">
+          Turn your phone upright. The story is built for portrait.
+        </p>
+      </div>
       <div className="hidden lg:flex lg:h-full lg:items-center lg:justify-self-end">
         <button
           type="button"
@@ -757,6 +867,7 @@ export function StoryPlayer({
         </button>
       </div>
       <div
+        ref={frameRef}
         className={`story-frame relative flex flex-col overflow-hidden transition-colors duration-500 sm:border ${
           light
             ? "bg-paper text-paper-ink sm:border-paper-ink/15"
@@ -773,18 +884,23 @@ export function StoryPlayer({
               className={`h-[3px] flex-1 ${light ? "bg-paper-ink/15" : "bg-chalk/15"}`}
             >
               <div
-                className={`h-full ${light ? "bg-flag-ink" : "bg-flag"} ${i <= index ? "w-full" : "w-0"}`}
-                style={i === index ? { transition: "width 0.3s" } : undefined}
+                className={`h-full w-full origin-left ${light ? "bg-flag-ink" : "bg-flag"} ${
+                  i <= index ? "scale-x-100" : "scale-x-0"
+                }`}
+                style={i === index ? { transition: "transform 0.3s" } : undefined}
               />
             </div>
           ))}
         </div>
 
         <div className="absolute inset-x-0 top-0 z-20 flex items-baseline gap-3 px-7 pt-8">
-          <span aria-hidden className={`label ${faint(tone)}`}>
-            ←
+          <span
+            data-testid="story-subject"
+            className={`max-w-[45%] shrink-0 truncate text-[13px] font-medium ${dim(tone)}`}
+          >
+            {isOwner ? managerName : `${managerName}'s season`}
           </span>
-          <span className={`label truncate ${faint(tone)}`}>
+          <span className={`label min-w-0 truncate ${faint(tone)}`}>
             {leagueName} · {season}
           </span>
           <span className={`label ml-auto shrink-0 ${faint(tone)}`}>
@@ -824,48 +940,59 @@ export function StoryPlayer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="absolute inset-0 flex flex-col justify-between px-7 pt-[108px] pb-[78px]"
+            className="absolute inset-0 flex flex-col justify-between px-7 pt-[108px] pb-[78px] [@media(max-height:640px)]:pt-[84px] [@media(max-height:640px)]:pb-[64px]"
           >
-            <div className="relative">{top}</div>
-            <div className="relative">
+            <div ref={topRef} className="relative">
+              {top}
+            </div>
+            <div ref={bottomRef} className="relative">
               {bottom}
               {card.isFinale && (
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.5, duration: 0.6, ease: EASE }}
-                  className="relative z-20 mt-7 flex items-center gap-5"
+                  className="relative z-20 mt-7 flex flex-wrap items-center gap-x-5 gap-y-3"
                 >
-                  <button
-                    type="button"
-                    onClick={share}
-                    aria-live="polite"
-                    className={`label min-h-11 px-6 py-3.5 ${
-                      light ? "bg-paper-ink text-paper" : "bg-chalk text-field"
-                    }`}
-                  >
-                    {copied ? "Link copied" : "Send it to the chat"}
-                  </button>
+                  {isOwner ? (
+                    <button
+                      type="button"
+                      onClick={share}
+                      aria-live="polite"
+                      className={`label min-h-11 px-6 py-3.5 ${
+                        light ? "bg-paper-ink text-paper" : "bg-chalk text-field"
+                      }`}
+                    >
+                      {copied ? "Link copied" : "Send it to the chat"}
+                    </button>
+                  ) : (
+                    <a
+                      href="/"
+                      className={`label inline-flex min-h-11 items-center px-6 py-3.5 ${
+                        light ? "bg-paper-ink text-paper" : "bg-chalk text-field"
+                      }`}
+                    >
+                      Now do yours
+                    </a>
+                  )}
                   <a
                     href={leagueHref}
                     onClick={trackBallotClick}
-                    className={`label underline underline-offset-4 ${dim(tone)}`}
+                    className={`label inline-flex min-h-11 items-center underline underline-offset-4 ${dim(tone)}`}
                   >
                     the ballot →
                   </a>
+                  {!isOwner && (
+                    <button
+                      type="button"
+                      onClick={share}
+                      aria-live="polite"
+                      className={`label inline-flex min-h-11 items-center underline underline-offset-4 ${dim(tone)}`}
+                    >
+                      {copied ? "Link copied" : "Send it to the chat"}
+                    </button>
+                  )}
                 </motion.div>
-              )}
-              {card.isFinale && (
-                <motion.a
-                  href="/"
-                  onClick={trackGetYourOwnClick}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.8, duration: 0.6, ease: EASE }}
-                  className={`label relative z-20 mt-5 inline-block underline-offset-4 hover:underline ${faint(tone)}`}
-                >
-                  Not {managerName}? Get your own →
-                </motion.a>
               )}
             </div>
           </motion.div>
@@ -876,7 +1003,10 @@ export function StoryPlayer({
             className={`label absolute inset-x-0 bottom-11 z-20 text-center ${faint(tone)}`}
             aria-hidden
           >
-            tap to continue
+            <span className="[@media(pointer:fine)]:hidden">tap to continue</span>
+            <span className="hidden [@media(pointer:fine)]:inline">
+              click or press → to continue
+            </span>
           </span>
         )}
       </div>
@@ -901,7 +1031,7 @@ export function StoryPlayer({
               data-testid="chapter-link"
               aria-current={i === index ? "true" : undefined}
               onClick={() => goTo(i)}
-              className={`py-0.5 text-left font-mono text-[11px] font-medium tracking-[0.12em] uppercase transition-colors ${
+              className={`py-0.5 text-left font-mono text-[11px] font-medium tracking-[0.08em] uppercase transition-colors ${
                 i === index ? "text-flag" : "text-chalk-faint hover:text-chalk-dim"
               }`}
             >
