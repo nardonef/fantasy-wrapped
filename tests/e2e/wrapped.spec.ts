@@ -174,8 +174,9 @@ test("the deck varies its layout and inverts for a brag", async ({ page }) => {
 
   // One layout for every card is exactly what this replaced.
   expect(layouts.size).toBeGreaterThan(3);
-  // Manager 5's MVP card is a brag: it flips the whole screen to paper.
-  expect([...tones].sort()).toEqual(["dark", "light"]);
+  // Manager 5's MVP card is a brag: it flips the whole screen to paper. The
+  // finale has a surface of its own that no other card uses.
+  expect([...tones].sort()).toEqual(["dark", "light", "verdict"]);
 });
 
 test("the finale convicts with the archetype's evidence, strongest first", async ({ page }) => {
@@ -187,7 +188,7 @@ test("the finale convicts with the archetype's evidence, strongest first", async
 
   const player = page.getByTestId("story-player");
   await expect(player).toHaveAttribute("data-layout", "verdict");
-  await expect(player).toHaveAttribute("data-tone", "light");
+  await expect(player).toHaveAttribute("data-tone", "verdict");
 
   // Order is load-bearing and has to survive the jsonb round-trip that stores
   // the script: the bench points are the accusation, so they lead.
@@ -196,6 +197,26 @@ test("the finale convicts with the archetype's evidence, strongest first", async
   // Uppercased by CSS on screen; the DOM keeps the humanized key.
   await expect(rows.first()).toContainText("Bench Points Wasted");
   await expect(rows.first()).toContainText("504.6");
+});
+
+test("the finale's archetype is the largest title in the story", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  const player = page.getByTestId("story-player");
+  const next = page.getByRole("button", { name: "next card" });
+  // Cards crossfade, so wait for the outgoing title to leave before measuring.
+  const titleSize = async () => {
+    await expect(player.locator("h2")).toHaveCount(1);
+    return player.locator("h2").evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+  };
+
+  let largestBefore = 0;
+  for (let i = 0; i < 10; i++) {
+    largestBefore = Math.max(largestBefore, await titleSize());
+    await next.click();
+  }
+  await expect(player).toHaveAttribute("data-tone", "verdict");
+  // The peak should read as one at a glance, not as a slightly bigger title.
+  expect(await titleSize()).toBeGreaterThan(largestBefore * 1.4);
 });
 
 test("the story holds a phone-shaped card on a wide desktop", async ({ page, viewport }) => {
