@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const data = await loadLeaguePage(await params);
   if (!data) return {};
   return {
-    title: `${data.facts.league.name} — ${data.facts.league.season} Superlatives`,
+    title: `${data.facts.league.name} · ${data.facts.league.season} Superlatives`,
     description: "The awards nobody asked for. Argue amongst yourselves.",
   };
 }
@@ -114,7 +114,7 @@ export default async function LeaguePage({ params }: { params: Promise<Params> }
         </section>
 
         <section className="mt-16">
-          <h2 className="label text-chalk-faint">Final verdicts · tap yours</h2>
+          <h2 className="label text-chalk-faint">Final verdicts · pick yours</h2>
           <ul className="mt-3 divide-y divide-chalk/12 border-y border-chalk/12">
             {teams.map((team) => (
               <li key={team.rosterId}>
