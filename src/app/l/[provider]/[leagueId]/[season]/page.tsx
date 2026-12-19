@@ -80,6 +80,12 @@ export default async function LeaguePage({ params }: { params: Promise<Params> }
         <p className="mt-4 text-[15px] leading-[1.55] text-chalk-dim">
           The awards nobody asked for. Argue amongst yourselves.
         </p>
+        <a
+          href="/"
+          className="label mt-8 inline-block text-flag underline underline-offset-4 hover:text-chalk"
+        >
+          Make yours →
+        </a>
       </div>
 
       <div data-testid="ballot-scroll" className="lg:h-dvh lg:overflow-y-auto lg:py-16">
