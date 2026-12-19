@@ -229,6 +229,8 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                         autoCorrect="off"
                         spellCheck={false}
                         disabled={busy}
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby="username-help"
                         className={`min-w-0 flex-1 rounded-l-[10px] border border-r-0 bg-field px-4 font-mono text-[15px] text-chalk transition-colors duration-150 ease-out placeholder:text-chalk-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flag disabled:opacity-60 ${
                           error ? "border-card-red" : "border-chalk/12 focus:border-flag"
                         }`}
@@ -272,8 +274,10 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                     </div>
                   </div>
 
+                  {/* Always mounted and polite: a live region added at the same moment as its text is often missed. */}
                   <p
-                    role={error ? "alert" : undefined}
+                    id="username-help"
+                    aria-live="polite"
                     className={`m-0 text-[13px] leading-[1.5] ${error ? "text-card-red" : "text-chalk-faint"}`}
                   >
                     {error ??
@@ -358,7 +362,7 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
             <button
               type="button"
               onClick={() => setPhase({ step: "user" })}
-              className="label mt-5 text-chalk-faint underline underline-offset-4"
+              className="label mt-2 inline-flex min-h-11 items-center text-chalk-faint underline underline-offset-4"
             >
               different username
             </button>
