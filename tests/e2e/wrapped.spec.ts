@@ -122,7 +122,31 @@ test("wrapped story plays through to the archetype finale", async ({ page }) => 
   await expect(player).toContainText("10 / 11");
 });
 
-test("the story says whose it is, and the finale invites a new one", async ({ page }) => {
+test("a visitor sees whose story it is, and the finale invites them to make their own", async ({
+  page,
+}) => {
+  await page.goto(WRAPPED_URL);
+  const player = page.getByTestId("story-player");
+  await expect(player.getByTestId("story-subject")).toHaveText("Manager 5's season");
+
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) {
+    await next.click();
+  }
+  await expect(player.getByTestId("verdict-subject")).toHaveText("Manager 5 is");
+  const doYours = page.getByRole("link", { name: /now do yours/i });
+  await expect(doYours).toHaveAttribute("href", "/");
+  await expect(page.getByRole("button", { name: /send it to the chat/i })).toBeVisible();
+  await doYours.click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByLabel("Sleeper username")).toBeVisible();
+});
+
+test("the manager who claimed the story gets it as their own, led by sharing", async ({ page }) => {
+  // What picking your team in the connect flow leaves on the device.
+  await page.addInitScript((path) => {
+    window.localStorage.setItem("fw:claimed-stories", JSON.stringify([path]));
+  }, WRAPPED_URL);
   await page.goto(WRAPPED_URL);
   const player = page.getByTestId("story-player");
   await expect(player.getByTestId("story-subject")).toHaveText("Manager 5");
@@ -131,12 +155,8 @@ test("the story says whose it is, and the finale invites a new one", async ({ pa
   for (let i = 0; i < 10; i++) {
     await next.click();
   }
-  await expect(player.getByTestId("verdict-subject")).toHaveText("Manager 5 is");
-  const makeYours = page.getByRole("link", { name: /make yours/i });
-  await expect(makeYours).toHaveAttribute("href", "/");
-  await makeYours.click();
-  await expect(page).toHaveURL("/");
-  await expect(page.getByLabel("Sleeper username")).toBeVisible();
+  await expect(page.getByRole("button", { name: /send it to the chat/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /now do yours|make yours/i })).toHaveCount(0);
 });
 
 test("an unknown page is branded and leads back to making one", async ({ page }) => {

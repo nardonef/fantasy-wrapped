@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { PendingStoryOverlay } from "@/components/PendingStoryOverlay";
+import { claimStory } from "@/lib/claimed-stories";
 
 type League = { leagueId: string; name: string; season: number; status: string; teams: number };
 type SyncedTeam = {
@@ -123,7 +124,9 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
         // Known team — skip the picker and go straight to the story. Stay on
         // the "syncing" phase (and its animation) until the new route takes
         // over, rather than flash the team list first.
-        router.push(`/w/sleeper/${data.leagueId}/${data.season}/${data.yourRosterId}`);
+        const story = `/w/sleeper/${data.leagueId}/${data.season}/${data.yourRosterId}`;
+        claimStory(story);
+        router.push(story);
         return;
       }
       setPhase({ step: "teams", synced: data });
@@ -395,6 +398,11 @@ export function LandingFlow({ seasons }: { seasons: number[] }) {
                 >
                   <Link
                     href={`/w/sleeper/${phase.synced.leagueId}/${phase.synced.season}/${team.rosterId}`}
+                    onClick={() =>
+                      claimStory(
+                        `/w/sleeper/${phase.synced.leagueId}/${phase.synced.season}/${team.rosterId}`,
+                      )
+                    }
                     className="group flex w-full items-baseline justify-between gap-4 py-3.5"
                   >
                     <span className="min-w-0">
