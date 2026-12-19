@@ -136,6 +136,9 @@ body {
 .rule-light {
   background: rgb(10 10 11 / 0.15);
 }
+.rule-verdict {
+  background: rgb(250 250 250 / 0.28);
+}
 
 /* CSS animations and transitions only. motion's JS-driven animations ignore
    this, so MotionProvider sets reducedMotion="user" for those. */

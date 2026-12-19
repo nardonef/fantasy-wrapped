@@ -36,10 +36,20 @@ type Props = {
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-/** Secondary and tertiary ink, per surface. */
-const dim = (tone: Tone) => (tone === "light" ? "text-paper-ink-dim" : "text-chalk-dim");
-const faint = (tone: Tone) => (tone === "light" ? "text-paper-ink-dim" : "text-chalk-faint");
-const rule = (tone: Tone) => (tone === "light" ? "rule-light" : "rule-dark");
+/**
+ * Secondary and tertiary ink, per surface. On the verdict's cobalt, paper at
+ * 85% is 5.3:1 and at 80% is 4.9:1; both clear AA for the 11px labels.
+ */
+const dim = (tone: Tone) =>
+  tone === "light" ? "text-paper-ink-dim" : tone === "verdict" ? "text-paper/85" : "text-chalk-dim";
+const faint = (tone: Tone) =>
+  tone === "light"
+    ? "text-paper-ink-dim"
+    : tone === "verdict"
+      ? "text-paper/80"
+      : "text-chalk-faint";
+const rule = (tone: Tone) =>
+  tone === "light" ? "rule-light" : tone === "verdict" ? "rule-verdict" : "rule-dark";
 
 /**
  * Accent classes for marks the layouts draw themselves (bars, chips, the
@@ -617,20 +627,79 @@ function ledger({ card, tone, accent }: ArchProps): Arch {
 }
 
 /** The finale: the accusation, and the evidence that convicts. */
+/**
+ * The archetype, set as large as its longest word allows: the name is the
+ * screenshot, so it takes the full width at roughly 1.6x any other title. The
+ * floor leaves very long words to hyphenate rather than shrink.
+ */
+function verdictTitleSize(title: string): number {
+  const longest = Math.max(...title.split(/\s+/).map((w) => w.length));
+  return Math.min(19, Math.max(13, 85 / (0.6 * longest)));
+}
+
+function VerdictTitle({ text }: { text: string }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.h2
+      initial={reduce ? false : { clipPath: "inset(0 0 100% 0)" }}
+      animate={{ clipPath: "inset(0 0 -12% 0)" }}
+      transition={{ delay: 0.35, duration: 1.1, ease: EASE }}
+      data-testid="verdict-title"
+      lang="en"
+      className="display-xl mt-3 leading-[0.86] text-balance hyphens-auto"
+      style={{ fontSize: `${verdictTitleSize(text)}cqw` }}
+    >
+      {text}
+    </motion.h2>
+  );
+}
+
+/** The evidence as a charge sheet: numbered counts, one line each. */
+function Charges({ rows, tone }: { rows: CardView["rows"]; tone: Tone }) {
+  if (!rows?.length) return null;
+  return (
+    <ol className="mt-7">
+      {rows.map((r, i) => (
+        <motion.li
+          key={r.label}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9 + i * 0.08, duration: 0.6, ease: EASE }}
+          data-testid="verdict-row"
+          className="relative flex items-baseline gap-4 py-3"
+        >
+          <span className={`absolute inset-x-0 top-0 h-px ${rule(tone)}`} />
+          <span className={`label w-5 shrink-0 tabular-nums ${faint(tone)}`}>
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <span className={`label min-w-0 flex-1 ${dim(tone)}`}>{r.label}</span>
+          <span className={`display shrink-0 text-right text-[1.625rem] ${r.accent}`}>
+            {r.value}
+          </span>
+        </motion.li>
+      ))}
+    </ol>
+  );
+}
+
 function verdict({ card, tone, accent, managerName }: ArchProps): Arch {
   return {
     top: (
       <>
         <Kicker text={card.kicker} accent={accent} />
         {/* The finale is the screenshot: it has to say whose verdict it is. */}
-        <p data-testid="verdict-subject" className={`mt-4 text-[15px] font-medium ${dim(tone)}`}>
+        <p data-testid="verdict-subject" className={`mt-8 text-[17px] font-medium ${dim(tone)}`}>
           {managerName} is
         </p>
-        <Title text={card.title} big />
-        <Rows rows={card.view.rows} tone={tone} variant="stacked" />
+        <VerdictTitle text={card.title} />
       </>
     ),
-    bottom: <Body text={card.body} tone={tone} />,
+    bottom: (
+      <>
+        <Body text={card.body} tone={tone} large />
+        <Charges rows={card.view.rows} tone={tone} />
+      </>
+    ),
   };
 }
 
@@ -824,13 +893,16 @@ export function StoryPlayer({
   // Surface follows sentiment, not just the finale: brag cards invert too.
   const tone = card.tone;
   const light = tone === "light";
-  const accent = light
-    ? card.accent === "red"
-      ? "text-card-red-ink"
-      : "text-flag-ink"
-    : card.accent === "red"
-      ? "text-card-red"
-      : "text-flag";
+  const verdictTone = tone === "verdict";
+  const accent = verdictTone
+    ? "text-paper"
+    : light
+      ? card.accent === "red"
+        ? "text-card-red-ink"
+        : "text-flag-ink"
+      : card.accent === "red"
+        ? "text-card-red"
+        : "text-flag";
   const { top, bottom } = (ARCHETYPES[card.layout] ?? statement)({
     card,
     tone,
@@ -869,9 +941,11 @@ export function StoryPlayer({
       <div
         ref={frameRef}
         className={`story-frame relative flex flex-col overflow-hidden transition-colors duration-500 sm:border ${
-          light
-            ? "bg-paper text-paper-ink sm:border-paper-ink/15"
-            : "bg-field text-chalk sm:border-chalk/12"
+          verdictTone
+            ? "bg-flag-ink text-paper sm:border-paper/20"
+            : light
+              ? "bg-paper text-paper-ink sm:border-paper-ink/15"
+              : "bg-field text-chalk sm:border-chalk/12"
         }`}
         data-testid="story-player"
         data-tone={tone}
@@ -881,12 +955,14 @@ export function StoryPlayer({
           {cards.map((c, i) => (
             <div
               key={c.key}
-              className={`h-[3px] flex-1 ${light ? "bg-paper-ink/15" : "bg-chalk/15"}`}
+              className={`h-[3px] flex-1 ${
+                verdictTone ? "bg-paper/25" : light ? "bg-paper-ink/15" : "bg-chalk/15"
+              }`}
             >
               <div
-                className={`h-full w-full origin-left ${light ? "bg-flag-ink" : "bg-flag"} ${
-                  i <= index ? "scale-x-100" : "scale-x-0"
-                }`}
+                className={`h-full w-full origin-left ${
+                  verdictTone ? "bg-paper" : light ? "bg-flag-ink" : "bg-flag"
+                } ${i <= index ? "scale-x-100" : "scale-x-0"}`}
                 style={i === index ? { transition: "transform 0.3s" } : undefined}
               />
             </div>
@@ -952,25 +1028,21 @@ export function StoryPlayer({
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.5, duration: 0.6, ease: EASE }}
-                  className="relative z-20 mt-7 flex flex-wrap items-center gap-x-5 gap-y-3"
+                  className="relative z-20 mt-6 flex flex-wrap items-center gap-x-5 gap-y-4"
                 >
                   {isOwner ? (
                     <button
                       type="button"
                       onClick={share}
                       aria-live="polite"
-                      className={`label min-h-11 px-6 py-3.5 ${
-                        light ? "bg-paper-ink text-paper" : "bg-chalk text-field"
-                      }`}
+                      className="label inline-flex min-h-12 basis-full items-center justify-center bg-paper px-6 py-4 text-flag-ink"
                     >
                       {copied ? "Link copied" : "Send it to the chat"}
                     </button>
                   ) : (
                     <a
                       href="/"
-                      className={`label inline-flex min-h-11 items-center px-6 py-3.5 ${
-                        light ? "bg-paper-ink text-paper" : "bg-chalk text-field"
-                      }`}
+                      className="label inline-flex min-h-12 basis-full items-center justify-center bg-paper px-6 py-4 text-flag-ink"
                     >
                       Now do yours
                     </a>
