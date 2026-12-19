@@ -59,4 +59,23 @@ describe("StoryPlayer", () => {
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain("Card 1 of 1. You spent it all");
   });
+
+  it("draws light-card marks in the -ink accents, not the dark-surface ones", () => {
+    const person: StoryCard = {
+      ...ledger("light"),
+      key: "0-victim",
+      layout: "person",
+      view: { person: { initials: "AB", name: "Alex", meta: "2-0", positive: true } },
+    };
+    const html = render([person]);
+    expect(html).toContain("border-flag-ink text-flag-ink");
+    expect(html).not.toMatch(/border-flag text-flag/);
+  });
+
+  it("fills the progress segments with a transform, not width", () => {
+    const html = render([ledger("dark"), { ...ledger("dark"), key: "1-other" }]);
+    expect(html).toContain("scale-x-100");
+    expect(html).toContain("scale-x-0");
+    expect(html).not.toContain("transition:width");
+  });
 });

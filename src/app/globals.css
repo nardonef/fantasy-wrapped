@@ -41,7 +41,7 @@
   --color-paper-ink: #0a0a0b;
   --color-paper-ink-dim: #52525b;
   /* The light-surface accents are darker on purpose. #5B8CFF on #FAFAFA is
-     about 2.3:1 and fails; #2148D8 passes. */
+     about 3.0:1, which fails for text; #2148D8 passes. */
   --color-flag-ink: #2148d8;
   --color-card-red-ink: #b83523;
 

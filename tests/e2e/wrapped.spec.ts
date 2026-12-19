@@ -53,27 +53,6 @@ test("landing stays a single stacked column at every width", async ({ page }) =>
   await expect(form).toHaveCSS("border-top-width", "0px");
 });
 
-test("landing previews a finale card beside the form on desktop, after it on mobile", async ({
-  page,
-}) => {
-  const preview = page.getByRole("img", { name: /Sample Wrapped finale/ });
-  const form = page.getByTestId("landing-form");
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await expect(preview).toBeVisible();
-  let previewBox = await preview.boundingBox();
-  let formBox = await form.boundingBox();
-  if (!previewBox || !formBox) throw new Error("no layout box");
-  expect(previewBox.x).toBeGreaterThanOrEqual(formBox.x + formBox.width);
-
-  await page.setViewportSize({ width: 375, height: 812 });
-  previewBox = await preview.boundingBox();
-  formBox = await form.boundingBox();
-  if (!previewBox || !formBox) throw new Error("no layout box");
-  expect(previewBox.y).toBeGreaterThanOrEqual(formBox.y + formBox.height);
-});
-
 test.describe("before the page's scripts load", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -462,6 +441,51 @@ test.describe("a phone held sideways", () => {
 test("a portrait story shows no rotate prompt", async ({ page }) => {
   await page.goto(WRAPPED_URL);
   await expect(page.getByText("Turn your phone upright.")).toBeHidden();
+});
+
+test("a username error is tied to the field for screen readers", async ({ page }) => {
+  await page.route("**/api/sleeper/leagues*", (route) =>
+    route.fulfill({ status: 404, json: { error: "No Sleeper user named nobody" } }),
+  );
+  await page.goto("/");
+  const username = page.getByLabel("Sleeper username");
+  await expect(username).not.toHaveAttribute("aria-invalid", "true");
+  await username.fill("nobody");
+  await username.press("Enter");
+
+  await expect(username).toHaveAttribute("aria-invalid", "true");
+  await expect(username).toHaveAccessibleDescription("No Sleeper user named nobody");
+  await expect(page.locator("#username-help")).toHaveAttribute("aria-live", "polite");
+});
+
+test("the finale's links are full-size tap targets", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) await next.click();
+  const ballot = page.getByRole("link", { name: "the ballot →" });
+  await expect(ballot).toBeVisible();
+  const box = await ballot.boundingBox();
+  if (!box) throw new Error("no layout box");
+  expect(box.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the continue hint names the input the device has", async ({ page, isMobile }) => {
+  await page.goto(WRAPPED_URL);
+  const player = page.getByTestId("story-player");
+  if (isMobile) {
+    await expect(player.getByText("tap to continue")).toBeVisible();
+    await expect(player.getByText("click or press → to continue")).toBeHidden();
+  } else {
+    await expect(player.getByText("click or press → to continue")).toBeVisible();
+    await expect(player.getByText("tap to continue")).toBeHidden();
+  }
+});
+
+test("page titles use no em dashes", async ({ page }) => {
+  await page.goto(WRAPPED_URL);
+  await expect(page).toHaveTitle(/ · 2025 Fantasy Wrapped$/);
+  await page.goto("/l/sleeper/1269125082375008256/2025");
+  await expect(page).toHaveTitle(/ · 2025 Superlatives$/);
 });
 
 test("pinch-zoom is not disabled", async ({ page }) => {

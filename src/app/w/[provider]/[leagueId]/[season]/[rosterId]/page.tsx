@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   );
   if (!wrapped) return {};
   return {
-    title: `${wrapped.team.displayName} — ${wrapped.league.season} Fantasy Wrapped`,
+    title: `${wrapped.team.displayName} · ${wrapped.league.season} Fantasy Wrapped`,
     description: `${wrapped.script.archetype.name}. ${wrapped.league.name}, told straight.`,
     openGraph: {
       title: `${wrapped.team.displayName} is ${wrapped.script.archetype.name}`,

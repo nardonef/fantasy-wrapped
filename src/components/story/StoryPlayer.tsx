@@ -51,6 +51,41 @@ const faint = (tone: Tone) =>
 const rule = (tone: Tone) =>
   tone === "light" ? "rule-light" : tone === "verdict" ? "rule-verdict" : "rule-dark";
 
+/**
+ * Accent classes for marks the layouts draw themselves (bars, chips, the
+ * initials ring), resolved per surface like view-builder's accentClass: the
+ * dark-surface accents sit at about 3:1 on paper, the -ink pair passes.
+ * Full literal strings so Tailwind sees every class.
+ */
+const mark = (tone: Tone, positive: boolean) =>
+  tone === "light"
+    ? positive
+      ? {
+          text: "text-flag-ink",
+          bg: "bg-flag-ink",
+          ring: "border-flag-ink text-flag-ink",
+          chip: "bg-flag-ink/6 border-flag-ink/40",
+        }
+      : {
+          text: "text-card-red-ink",
+          bg: "bg-card-red-ink",
+          ring: "border-card-red-ink text-card-red-ink",
+          chip: "bg-card-red-ink/6 border-card-red-ink/40",
+        }
+    : positive
+      ? {
+          text: "text-flag",
+          bg: "bg-flag",
+          ring: "border-flag text-flag",
+          chip: "bg-flag/6 border-flag/40",
+        }
+      : {
+          text: "text-card-red",
+          bg: "bg-card-red",
+          ring: "border-card-red text-card-red",
+          chip: "bg-card-red/6 border-card-red/40",
+        };
+
 /* ---------- shared primitives ---------- */
 
 function Kicker({ text, accent }: { text: string; accent: string }) {
@@ -376,7 +411,7 @@ function chart({ card, tone, accent }: ArchProps): Arch {
               animate={{ scaleY: 1 }}
               transition={{ delay: 0.3 + i * 0.035, duration: 0.5, ease: EASE }}
               style={{ height: `${Math.max(8, Math.round((b.value / max) * 100))}%` }}
-              className={`flex-1 origin-bottom ${b.highlight ? "bg-flag" : "bg-card-red"}`}
+              className={`flex-1 origin-bottom ${mark(tone, !!b.highlight).bg}`}
             />
           ))}
         </div>
@@ -404,10 +439,10 @@ function bars({ card, tone, accent }: ArchProps): Arch {
           {card.view.compare?.map((c, i) => (
             <div key={c.label}>
               <div className="mb-2 flex items-baseline justify-between">
-                <span className={`label ${c.positive ? faint(tone) : "text-card-red"}`}>
+                <span className={`label ${c.positive ? faint(tone) : mark(tone, false).text}`}>
                   {c.label}
                 </span>
-                <span className={`display text-xl ${c.positive ? "" : "text-card-red"}`}>
+                <span className={`display text-xl ${c.positive ? "" : mark(tone, false).text}`}>
                   {c.value}
                 </span>
               </div>
@@ -418,7 +453,11 @@ function bars({ card, tone, accent }: ArchProps): Arch {
                   transition={{ delay: 0.34 + i * 0.12, duration: 0.7, ease: EASE }}
                   style={{ width: c.width }}
                   className={`h-full origin-left ${
-                    c.positive ? (tone === "light" ? "bg-paper-ink" : "bg-chalk") : "bg-card-red"
+                    c.positive
+                      ? tone === "light"
+                        ? "bg-paper-ink"
+                        : "bg-chalk"
+                      : mark(tone, false).bg
                   }`}
                 />
               </div>
@@ -446,9 +485,7 @@ function versus({ card, tone, accent }: ArchProps): Arch {
               name={side.name}
               meta={side.label}
               photo={side.photo}
-              accent={
-                side.positive ? "bg-flag/6 border-flag/40" : "bg-card-red/6 border-card-red/40"
-              }
+              accent={mark(tone, side.positive).chip}
               tone={tone}
               delay={0.4 + i * 0.1}
             />
@@ -485,7 +522,7 @@ function person({ card, tone, accent }: ArchProps): Arch {
           >
             <div
               className={`grid size-[76px] shrink-0 place-items-center rounded-full border ${
-                v.person.positive ? "border-flag text-flag" : "border-card-red text-card-red"
+                mark(tone, v.person.positive).ring
               }`}
             >
               <span className="display text-2xl">{v.person.initials}</span>
@@ -807,7 +844,7 @@ export function StoryPlayer({
 
   async function share() {
     const url = window.location.href;
-    const text = `${managerName}'s ${season} Fantasy Wrapped — ${leagueName}`;
+    const text = `${managerName}'s ${season} Fantasy Wrapped · ${leagueName}`;
     const shareMethod = "share" in navigator ? "web_share" : "clipboard";
     if (posthog.__loaded) {
       posthog.capture("wrapped_share_clicked", {
@@ -899,10 +936,10 @@ export function StoryPlayer({
               }`}
             >
               <div
-                className={`h-full ${verdictTone ? "bg-paper" : light ? "bg-flag-ink" : "bg-flag"} ${
-                  i <= index ? "w-full" : "w-0"
-                }`}
-                style={i === index ? { transition: "width 0.3s" } : undefined}
+                className={`h-full w-full origin-left ${
+                  verdictTone ? "bg-paper" : light ? "bg-flag-ink" : "bg-flag"
+                } ${i <= index ? "scale-x-100" : "scale-x-0"}`}
+                style={i === index ? { transition: "transform 0.3s" } : undefined}
               />
             </div>
           ))}
@@ -988,7 +1025,7 @@ export function StoryPlayer({
                   <a
                     href={leagueHref}
                     onClick={trackBallotClick}
-                    className={`label underline underline-offset-4 ${dim(tone)}`}
+                    className={`label inline-flex min-h-11 items-center underline underline-offset-4 ${dim(tone)}`}
                   >
                     the ballot →
                   </a>
@@ -996,7 +1033,7 @@ export function StoryPlayer({
                     <button
                       type="button"
                       onClick={share}
-                      className={`label underline underline-offset-4 ${dim(tone)}`}
+                      className={`label inline-flex min-h-11 items-center underline underline-offset-4 ${dim(tone)}`}
                     >
                       Send it to the chat
                     </button>
@@ -1012,7 +1049,10 @@ export function StoryPlayer({
             className={`label absolute inset-x-0 bottom-11 z-20 text-center ${faint(tone)}`}
             aria-hidden
           >
-            tap to continue
+            <span className="[@media(pointer:fine)]:hidden">tap to continue</span>
+            <span className="hidden [@media(pointer:fine)]:inline">
+              click or press → to continue
+            </span>
           </span>
         )}
       </div>
