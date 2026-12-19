@@ -138,6 +138,23 @@ test("the manager who claimed the story gets it as their own, led by sharing", a
   await expect(page.getByRole("link", { name: /now do yours|make yours/i })).toHaveCount(0);
 });
 
+test("copying the story link says so", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // Desktop browsers without a share sheet take the clipboard path.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+  });
+  await page.goto(WRAPPED_URL);
+  await expect(page.getByTestId("story-player")).toBeVisible();
+  const next = page.getByRole("button", { name: "next card" });
+  for (let i = 0; i < 10; i++) {
+    await next.click();
+  }
+  await page.getByRole("button", { name: /send it to the chat/i }).click();
+  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(WRAPPED_URL);
+});
+
 test("an unknown page is branded and leads back to making one", async ({ page }) => {
   const response = await page.goto("/w/sleeper/1269125082375008256/2025/99");
   expect(response?.status()).toBe(404);
