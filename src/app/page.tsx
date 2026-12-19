@@ -20,7 +20,7 @@ const SAMPLE = {
 const SAMPLE_CARDS = 11;
 
 /**
- * The story finale as a static card: the same paper surface, progress
+ * The story finale as a static card: the same cobalt surface, progress
  * segments and counter the player uses, so the landing page previews the
  * product instead of describing it.
  */
@@ -30,15 +30,15 @@ function VerdictPreview() {
       <div
         role="img"
         aria-label={`Sample Wrapped finale: ${SAMPLE.archetype}`}
-        className="flex aspect-[9/16] w-[min(100%,340px)] flex-col bg-paper px-6 pt-3 pb-8 text-paper-ink shadow-[0_32px_96px_-24px_rgb(0_0_0/0.6)] lg:w-[360px]"
+        className="flex aspect-[9/16] w-[min(100%,340px)] flex-col bg-flag-ink px-6 pt-3 pb-8 text-paper shadow-[0_32px_96px_-24px_rgb(0_0_0/0.6)] lg:w-[360px]"
       >
         <div className="flex gap-1">
           {Array.from({ length: SAMPLE_CARDS }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static decoration
-            <span key={i} className="h-1 flex-1 bg-flag-ink" />
+            <span key={i} className="h-1 flex-1 bg-paper" />
           ))}
         </div>
-        <div className="mt-5 flex items-baseline gap-3 text-paper-ink-dim">
+        <div className="mt-5 flex items-baseline gap-3 text-paper/80">
           <span className="label truncate">
             {SAMPLE.league} · {SAMPLE.season}
           </span>
@@ -47,13 +47,13 @@ function VerdictPreview() {
           </span>
         </div>
 
-        <p className="label mt-12 text-flag-ink">{SAMPLE.season} · Final verdict</p>
-        <p className="display mt-4 text-[40px]">{SAMPLE.archetype}</p>
+        <p className="label mt-12">{SAMPLE.season} · Final verdict</p>
+        <p className="display-xl mt-4 text-[64px] leading-[0.86]">{SAMPLE.archetype}</p>
 
-        <dl className="mt-auto border-t border-paper-ink/15">
+        <dl className="mt-auto border-t border-paper/28">
           {SAMPLE.stats.map((s) => (
-            <div key={s.label} className="border-b border-paper-ink/15 py-3">
-              <dt className="label text-paper-ink-dim">{s.label}</dt>
+            <div key={s.label} className="border-b border-paper/28 py-3">
+              <dt className="label text-paper/85">{s.label}</dt>
               <dd className="m-0 mt-2 text-[26px] leading-none font-medium tabular-nums">
                 {s.value}
               </dd>
@@ -61,9 +61,7 @@ function VerdictPreview() {
           ))}
         </dl>
 
-        <p className="mt-5 text-[14px] leading-[1.5] text-pretty text-paper-ink-dim">
-          {SAMPLE.verdict}
-        </p>
+        <p className="mt-5 text-[14px] leading-[1.5] text-pretty text-paper/85">{SAMPLE.verdict}</p>
       </div>
       <figcaption className="text-[13px] text-chalk-faint">
         A real finale. Yours is built from your league

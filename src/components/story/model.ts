@@ -18,7 +18,12 @@ export type LayoutArchetype =
   | "bars"
   | "verdict";
 
-export type Tone = "light" | "dark";
+/**
+ * dark = a wince, light = a brag, verdict = the finale alone. The finale gets a
+ * surface no other card can have, so the ending lands as the peak instead of
+ * as one more brag card.
+ */
+export type Tone = "light" | "dark" | "verdict";
 
 /** Accent class name, already resolved for the card's surface. */
 type Accent = string;
@@ -217,8 +222,8 @@ export function buildStoryCards(
   });
 
   // The finale is the archetype verdict: the accusation plus the evidence that
-  // convicts, on the light surface. Its rows come from archetype.evidence, not
-  // from a card's facts.
+  // convicts, on its own cobalt surface. Its rows come from archetype.evidence,
+  // not from a card's facts.
   cards.push({
     key: "finale",
     kicker: `${script.season} · Final verdict`,
@@ -227,12 +232,12 @@ export function buildStoryCards(
     accent: "flag",
     ghost: null,
     layout: "verdict",
-    tone: "light",
+    tone: "verdict",
     view: {
-      rows: script.archetype.evidence.slice(0, 3).map((e, i) => ({
+      rows: script.archetype.evidence.slice(0, 3).map((e) => ({
         label: humanize(e.key),
         value: String(e.value),
-        accent: i === 0 ? "text-flag-ink" : "text-paper-ink",
+        accent: "text-paper",
       })),
     },
     isFinale: true,

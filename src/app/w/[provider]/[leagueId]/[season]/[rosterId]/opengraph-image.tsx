@@ -40,8 +40,9 @@ export default async function OgImage({ params }: { params: Promise<Params> }) {
         flexDirection: "column",
         justifyContent: "flex-end",
         padding: 72,
-        backgroundColor: "#FAFAFA",
-        color: "#0A0A0B",
+        // The finale's own surface: cobalt, with paper ink (6.7:1).
+        backgroundColor: "#2148D8",
+        color: "#FAFAFA",
         fontFamily: "sans-serif",
       }}
     >
@@ -50,8 +51,7 @@ export default async function OgImage({ params }: { params: Promise<Params> }) {
           fontSize: 22,
           letterSpacing: 6,
           textTransform: "uppercase",
-          // The light-surface accent. #5B8CFF on #FAFAFA is about 2.3:1.
-          color: "#2148D8",
+          color: "rgba(250, 250, 250, 0.85)",
         }}
       >
         {league}
@@ -73,11 +73,11 @@ export default async function OgImage({ params }: { params: Promise<Params> }) {
           justifyContent: "space-between",
           marginTop: 48,
           paddingTop: 28,
-          borderTop: "1px solid rgba(10, 10, 11, 0.15)",
+          borderTop: "1px solid rgba(250, 250, 250, 0.28)",
           fontSize: 22,
           letterSpacing: 6,
           textTransform: "uppercase",
-          color: "#52525B",
+          color: "rgba(250, 250, 250, 0.85)",
         }}
       >
         <span>{manager}</span>

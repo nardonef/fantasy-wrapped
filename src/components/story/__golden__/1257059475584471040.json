@@ -341,24 +341,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Record",
               "value": "10-4",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Standings Rank",
               "value": "2",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "League Size",
               "value": "10",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }
@@ -687,24 +687,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Actual Wins",
               "value": "9",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Deserved Wins",
               "value": "6.2",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Points For Rank",
               "value": "7",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }
@@ -979,24 +979,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Points For",
               "value": "1994.6",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Points For Rank",
               "value": "1",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Finish",
               "value": "placement",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }
@@ -1383,24 +1383,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Points Against",
               "value": "1960.7",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Points Against Rank",
               "value": "1",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Record",
               "value": "1-13",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }
@@ -1702,24 +1702,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Record",
               "value": "6-8",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Standings Rank",
               "value": "8",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "League Size",
               "value": "10",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }
@@ -2093,24 +2093,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Record",
               "value": "7-7",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Standings Rank",
               "value": "7",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Playoff Spots",
               "value": "6",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }
@@ -2482,24 +2482,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Losses You Could Have Won",
               "value": "6",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Actual Record",
               "value": "3-11",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Optimal Record",
               "value": "9-5",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }
@@ -2801,24 +2801,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Regular Season",
               "value": "10-4",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Seed",
               "value": "1",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Finish",
               "value": "semifinal",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }
@@ -3105,24 +3105,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Finish",
               "value": "champion",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Deserved Wins",
               "value": "6.7",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Actual Wins",
               "value": "7",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }
@@ -3408,24 +3408,24 @@
         "key": "finale",
         "kicker": "2025 · Final verdict",
         "layout": "verdict",
-        "tone": "light",
+        "tone": "verdict",
         "ghost": null,
         "view": {
           "rows": [
             {
               "label": "Finish",
               "value": "runner-up",
-              "accent": "text-flag-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Final Margin",
               "value": "0.7",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             },
             {
               "label": "Record",
               "value": "8-6",
-              "accent": "text-paper-ink"
+              "accent": "text-paper"
             }
           ]
         }

@@ -156,7 +156,8 @@ describe.each(LEAGUES)("buildStoryCards over real fixture data (league %s)", (le
       expect(cards.length).toBe(script.cards.length + 1);
       for (const c of cards) {
         expect(c.layout).toBeTruthy();
-        expect(["light", "dark"]).toContain(c.tone);
+        // The verdict surface belongs to the finale alone.
+        expect(c.isFinale ? ["verdict"] : ["light", "dark"]).toContain(c.tone);
         expect(c.view).toBeTruthy();
       }
     }
@@ -187,13 +188,13 @@ describe.each(LEAGUES)("buildStoryCards over real fixture data (league %s)", (le
     }
   });
 
-  it("ends on the archetype verdict, on the light surface, with its evidence", () => {
+  it("ends on the archetype verdict, on its own surface, with its evidence", () => {
     for (const { rosterId, script } of scripts) {
       const cards = buildStoryCards(script, fallbackCopy(script), facts.teams[rosterId], facts);
       const finale = cards[cards.length - 1];
       expect(finale.isFinale).toBe(true);
       expect(finale.layout).toBe("verdict");
-      expect(finale.tone).toBe("light");
+      expect(finale.tone).toBe("verdict");
       expect(finale.view.rows?.length).toBeGreaterThan(0);
       expect(finale.view.rows?.length).toBeLessThanOrEqual(3);
     }
