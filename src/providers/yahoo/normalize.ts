@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { TransactionAssets, TransactionType } from "@/db/schema";
 import type {
   NormalizedDraftPick,
@@ -19,6 +20,22 @@ import {
   yahooTransactionsSchema,
 } from "./schemas";
 import { cleanYahoo } from "./yahoo-json";
+
+/** Parse one Yahoo payload, naming it if it doesn't match. A bare ZodError says only
+ * "expected object, received undefined", which doesn't tell a failed sync's log whether
+ * the league or a week's scoreboard came back empty, or what Yahoo said instead. */
+function parsePayload<T>(schema: z.ZodType<T>, value: unknown, what: string, raw: unknown): T {
+  const result = schema.safeParse(value);
+  if (result.success) return result.data;
+  const body = raw as { error?: { description?: unknown } } | null | undefined;
+  const yahooSaid = body?.error?.description;
+  const keys = raw && typeof raw === "object" ? Object.keys(raw).join(", ") : "";
+  const details = [`top-level keys: ${keys || "none"}`];
+  if (typeof yahooSaid === "string") details.push(`Yahoo said: ${yahooSaid}`);
+  throw new Error(`Yahoo ${what} didn't match the expected shape (${details.join("; ")})`, {
+    cause: result.error,
+  });
+}
 
 /** Everything fetched for one league-season, still Yahoo-shaped (raw fantasy_content JSON). */
 export type YahooLeaguePayloads = {
@@ -103,7 +120,12 @@ function normalizeTransactionType(tx: YahooTransaction): TransactionType {
 }
 
 export function normalizeYahooLeague(payloads: YahooLeaguePayloads): NormalizedLeagueBundle {
-  const league = yahooLeagueSchema.parse(unwrapLeague(payloads.league));
+  const league = parsePayload(
+    yahooLeagueSchema,
+    unwrapLeague(payloads.league),
+    "league",
+    payloads.league,
+  );
   const rawTeams = yahooTeamSchema.array().parse(extractStandingsTeams(league.standings));
   const teams: NormalizedTeam[] = rawTeams.map((team) => {
     const manager = team.managers?.[0];
@@ -151,7 +173,12 @@ export function normalizeYahooLeague(payloads: YahooLeaguePayloads): NormalizedL
     const cleaned = cleanYahoo(payloads.scoreboardByWeek[week]) as {
       fantasy_content?: { league?: { scoreboard?: unknown } };
     };
-    const scoreboard = yahooScoreboardSchema.parse(cleaned.fantasy_content?.league?.scoreboard);
+    const scoreboard = parsePayload(
+      yahooScoreboardSchema,
+      cleaned.fantasy_content?.league?.scoreboard,
+      `scoreboard for week ${week}`,
+      payloads.scoreboardByWeek[week],
+    );
     const weekEnd = (scoreboard.matchups as YahooScoreboardMatchup[])[0]?.week_end;
     // End of the week's last day (a Monday, Eastern; the fixed -05:00 is at most an hour off).
     if (weekEnd) weekCutoffs.push([week, Date.parse(`${weekEnd}T23:59:59-05:00`)]);
