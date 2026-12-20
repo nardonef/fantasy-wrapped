@@ -219,3 +219,19 @@ describe("normalizeYahooLeague (hand-built fixture)", () => {
     });
   });
 });
+
+describe("normalizeYahooLeague (payloads that don't match)", () => {
+  it("names the week whose scoreboard came back empty", () => {
+    const payloads = buildPayloads();
+    payloads.scoreboardByWeek[2] = { fantasy_content: { league: [{ league_key: LEAGUE_KEY }] } };
+    expect(() => normalizeYahooLeague(payloads)).toThrow(/scoreboard for week 2/);
+  });
+
+  it("passes on what Yahoo said when it sends an error instead of a league", () => {
+    const payloads = buildPayloads();
+    payloads.league = { error: { lang: "en-US", description: "Invalid league key" } };
+    expect(() => normalizeYahooLeague(payloads)).toThrow(
+      /Yahoo league didn't match.*Yahoo said: Invalid league key/,
+    );
+  });
+});
